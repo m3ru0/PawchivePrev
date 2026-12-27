@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package io.pawviewer.app.ui.screens
 
 import android.content.ClipData

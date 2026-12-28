@@ -723,6 +723,7 @@ private fun FullscreenImageViewerDialog(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ZoomableImagePage(image: MediaImageItem) {
     var scale by remember { mutableFloatStateOf(1f) }

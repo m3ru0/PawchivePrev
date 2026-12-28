@@ -1,135 +1,175 @@
-package io.pawviewer.app.data.network
+// Mantén tu package y tu sealed interface MediaResolveResult tal como ya los tienes
 
+import android.net.Uri
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
-import java.io.IOException
-
-sealed interface MediaResolveResult {
-    data class DirectStream(
-        val streamUrl: String,
-        val title: String,
-    ) : MediaResolveResult
-
-    data class NotVideoFile(
-        val directUrl: String,
-        val fileName: String,
-        val reason: String,
-    ) : MediaResolveResult
-
-    data class NeedsWebView(
-        val originalUrl: String,
-        val reason: String,
-    ) : MediaResolveResult
-}
 
 object MediaFireResolver {
-    private val DIRECT_MEDIAFIRE_REGEX =
-        Regex("""https?://download\d*\.mediafire\.com/[^"'<>\s]+""", RegexOption.IGNORE_CASE)
-    private val VIDEO_EXTS = setOf("mp4", "webm", "mov", "m4v", "mkv", "avi", "ogv", "m3u8")
 
-    suspend fun resolve(client: OkHttpClient, url: String): MediaResolveResult = withContext(Dispatchers.IO) {
-        val cleaned = url.trim()
-        if (DIRECT_MEDIAFIRE_REGEX.matches(cleaned)) {
-            val fileName = cleaned.substringAfterLast('/').substringBefore('?')
-            return@withContext if (isVideoFilename(fileName)) {
-                MediaResolveResult.DirectStream(cleaned, fileName)
-            } else {
-                MediaResolveResult.NotVideoFile(cleaned, fileName, "Este archivo no parece ser un video reproducible.")
+    const val DESKTOP_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+    private val KEY_PATH_REGEX = Regex(
+        """mediafire\.com/(?:file|file_premium|view|download)/([a-zA-Z0-9]+)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val DIRECT_LINK_REGEX = Regex(
+        """https?://download[a-zA-Z0-9-]*\.mediafire\.com/[^\s"'<>\\]+""",
+        RegexOption.IGNORE_CASE
+    )
+    private val NON_VIDEO_EXT = setOf(
+        "jpg", "jpeg", "png", "webp", "gif", "bmp",
+        "zip", "rar", "7z", "tar", "gz", "pdf", "psd", "clip", "txt"
+    )
+
+    suspend fun resolve(client: OkHttpClient, url: String): MediaResolveResult =
+        withContext(Dispatchers.IO) {
+            val trimmed = url.trim()
+            val uri = Uri.parse(trimmed)
+            val host = uri.host?.lowercase().orEmpty()
+
+            // 1. Si ya es un enlace directo de descarga, no hace falta bajar HTML
+            if (isDirectMediaFireHost(host)) {
+                return@withContext classifyDirectUrl(trimmed, uri.lastPathSegment)
+            }
+
+            // 2. Normalizar /view/, /file_premium/ y /download/ a /file/<id>/file
+            val targetUrl = normalizeMediaFireUrl(trimmed)
+
+            val request = Request.Builder()
+                .url(targetUrl)
+                .header("User-Agent", DESKTOP_USER_AGENT)
+                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                .header("Accept-Language", "en-US,en;q=0.9,es;q=0.8")
+                .header("Referer", "https://www.mediafire.com/")
+                .header("Upgrade-Insecure-Requests", "1")
+                .build()
+
+            try {
+                client.newCall(request).execute().use { response ->
+                    val finalUrl = response.request.url.toString()
+                    val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+
+                    // Si redirigió directo al archivo binario o video
+                    if (isDirectMediaFireHost(response.request.url.host.lowercase()) ||
+                        contentType.startsWith("video/") ||
+                        contentType.startsWith("application/octet-stream")
+                    ) {
+                        val name = Uri.parse(finalUrl).lastPathSegment
+                        return@withContext classifyDirectUrl(finalUrl, name)
+                    }
+
+                    val html = response.body?.string().orEmpty()
+                    if (html.isBlank()) {
+                        return@withContext MediaResolveResult.NeedsWebView(
+                            originalUrl = targetUrl,
+                            reason = "MediaFire devolvió una respuesta vacía."
+                        )
+                    }
+
+                    val doc = Jsoup.parse(html, finalUrl)
+
+                    if (doc.selectFirst("form#form_password") != null) {
+                        return@withContext MediaResolveResult.NeedsWebView(
+                            originalUrl = targetUrl,
+                            reason = "Este archivo de MediaFire requiere contraseña."
+                        )
+                    }
+
+                    val extractedName = doc.selectFirst("div.dl-btn-label")?.attr("title")
+                        ?.takeIf { it.isNotBlank() }
+                        ?: doc.selectFirst("div.filename")?.text()?.takeIf { it.isNotBlank() }
+
+                    val directUrl = extractDirectUrl(doc, html)
+                    if (directUrl != null) {
+                        return@withContext classifyDirectUrl(directUrl, extractedName)
+                    }
+
+                    MediaResolveResult.NeedsWebView(
+                        originalUrl = targetUrl,
+                        reason = "No se encontró el enlace directo automático en la página de MediaFire."
+                    )
+                }
+            } catch (e: Exception) {
+                MediaResolveResult.NeedsWebView(
+                    originalUrl = targetUrl,
+                    reason = "Error al consultar MediaFire: ${e.message ?: "desconocido"}"
+                )
             }
         }
 
-        val req = Request.Builder()
-            .url(cleaned)
-            .header("User-Agent", PawchiveClient.MOBILE_USER_AGENT)
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-            .header("Accept-Language", "es-ES,es;q=0.9,en;q=0.8")
-            .build()
-
-        val html: String
-        val finalUrl: String
-        try {
-            client.newCall(req).execute().use { resp ->
-                if (resp.code == 403 || resp.code == 429 || resp.code == 503) {
-                    return@withContext MediaResolveResult.NeedsWebView(
-                        cleaned,
-                        "MediaFire pidió verificación (HTTP ${resp.code}). Ábrelo en el visor integrado.",
-                    )
-                }
-                if (!resp.isSuccessful) {
-                    return@withContext MediaResolveResult.NeedsWebView(
-                        cleaned,
-                        "No se pudo leer la página de MediaFire (HTTP ${resp.code}).",
-                    )
-                }
-                finalUrl = resp.request.url.toString()
-                val ctype = resp.header("Content-Type").orEmpty().lowercase()
-                if (ctype.startsWith("video/") || ctype.startsWith("application/octet-stream")) {
-                    val fileName = finalUrl.substringAfterLast('/').substringBefore('?')
-                    return@withContext MediaResolveResult.DirectStream(finalUrl, fileName)
-                }
-                html = resp.body?.string().orEmpty()
-            }
-        } catch (e: IOException) {
-            return@withContext MediaResolveResult.NeedsWebView(
-                cleaned,
-                "Error de red al resolver MediaFire: ${e.message ?: "desconocido"}",
-            )
+    fun normalizeMediaFireUrl(url: String): String {
+        val key = KEY_PATH_REGEX.find(url)?.groupValues?.getOrNull(1)
+        return if (!key.isNullOrBlank()) {
+            "https://www.mediafire.com/file/$key/file"
+        } else {
+            url
         }
-
-        val doc = Jsoup.parse(html, finalUrl)
-
-        if (doc.select("form#form_password, input[name=downloadp], .g-recaptcha, iframe[src*=captcha], #challenge-form").isNotEmpty()) {
-            return@withContext MediaResolveResult.NeedsWebView(
-                cleaned,
-                "Este enlace requiere contraseña o captcha. Complétalo en el visor integrado.",
-            )
-        }
-
-        val title = doc.selectFirst("div.dl-btn-label, div.filename, .promoDownloadName")
-            ?.text()?.trim()?.takeIf { it.isNotBlank() }
-            ?: doc.title().substringBefore(" - MediaFire").trim().ifBlank { "Video de MediaFire" }
-
-        val button = doc.selectFirst("a#downloadButton, a.input.popsok, a[aria-label*=Download]")
-        val scrambled = button?.attr("data-scrambled-url")?.trim().orEmpty()
-        val decodedScrambled = if (scrambled.isNotBlank()) {
-            runCatching {
-                String(Base64.decode(scrambled, Base64.DEFAULT), Charsets.UTF_8).trim()
-            }.getOrNull()?.takeIf { it.startsWith("http") }
-        } else null
-
-        val directUrl = decodedScrambled
-            ?: button?.attr("href")?.trim()?.takeIf { it.startsWith("http") && "mediafire.com" in it && it != finalUrl }
-            ?: DIRECT_MEDIAFIRE_REGEX.find(html)?.value
-
-        if (directUrl.isNullOrBlank()) {
-            return@withContext MediaResolveResult.NeedsWebView(
-                cleaned,
-                "No se encontró el enlace directo automático en la página de MediaFire.",
-            )
-        }
-
-        val candidateName = directUrl.substringAfterLast('/').substringBefore('?').ifBlank { title }
-        val ext = candidateName.substringAfterLast('.', "").lowercase()
-        val titleExt = title.substringAfterLast('.', "").lowercase()
-        val isVideo = ext in VIDEO_EXTS || titleExt in VIDEO_EXTS || (ext.isEmpty() && titleExt.isEmpty())
-
-        if (!isVideo) {
-            return@withContext MediaResolveResult.NotVideoFile(
-                directUrl = directUrl,
-                fileName = title,
-                reason = "El archivo (.$ext) no es un formato de video para streaming directo.",
-            )
-        }
-
-        MediaResolveResult.DirectStream(streamUrl = directUrl, title = title)
     }
 
-    private fun isVideoFilename(name: String): Boolean {
-        val ext = name.substringAfterLast('.', "").lowercase()
-        return ext in VIDEO_EXTS
+    private fun isDirectMediaFireHost(host: String): Boolean =
+        host.startsWith("download") && host.endsWith("mediafire.com")
+
+    private fun extractDirectUrl(doc: org.jsoup.nodes.Document, rawHtml: String): String? {
+        val buttonSelectors = listOf(
+            "a#downloadButton",
+            "a[aria-label=\"Download file\"]",
+            "a.popsok"
+        )
+
+        for (selector in buttonSelectors) {
+            val el = doc.selectFirst(selector) ?: continue
+
+            val href = el.attr("href").trim()
+            if (href.startsWith("http") && DIRECT_LINK_REGEX.containsMatchIn(href)) {
+                return cleanUrl(href)
+            }
+
+            val scrambled = el.attr("data-scrambled-url").trim()
+            if (scrambled.isNotBlank()) {
+                val decoded = runCatching {
+                    String(Base64.decode(scrambled, Base64.DEFAULT)).trim()
+                }.getOrNull()
+                if (!decoded.isNullOrBlank() && decoded.startsWith("http")) {
+                    return cleanUrl(decoded)
+                }
+            }
+        }
+
+        // Búsqueda en scripts / JSON desescapando \/ y \u002f
+        val unescaped = rawHtml
+            .replace("\\/", "/")
+            .replace("\\u002f", "/", ignoreCase = true)
+            .replace("&amp;", "&")
+
+        return DIRECT_LINK_REGEX.find(unescaped)?.value?.let(::cleanUrl)
+    }
+
+    private fun cleanUrl(url: String): String =
+        url.replace("&amp;", "&").trim()
+
+    private fun classifyDirectUrl(directUrl: String, fileName: String?): MediaResolveResult {
+        val cleanName = fileName?.takeIf { it.isNotBlank() }
+            ?: Uri.parse(directUrl).lastPathSegment?.takeIf { it.isNotBlank() }
+            ?: "Video"
+        val ext = cleanName.substringAfterLast('.', "").lowercase()
+
+        return if (ext in NON_VIDEO_EXT) {
+            MediaResolveResult.NotVideoFile(
+                directUrl = directUrl,
+                fileName = cleanName,
+                reason = "Este enlace es un archivo .$ext, no un video."
+            )
+        } else {
+            MediaResolveResult.DirectStream(
+                streamUrl = directUrl,
+                title = cleanName
+            )
+        }
     }
 }

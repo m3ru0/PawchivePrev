@@ -411,7 +411,7 @@ fun PostDetailScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    "Este post incluye ${detail.zipCount} archivo(s) .zip. Activa "Leer imágenes dentro de .zip" en Ajustes para verlas por rangos HTTP.",
+                                    "Este post incluye ${detail.zipCount} archivo(s) .zip. Activa \"Leer imágenes dentro de .zip\" en Ajustes para verlas por rangos HTTP.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Linen,
                                     modifier = Modifier.padding(12.dp),

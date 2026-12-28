@@ -1,4 +1,4 @@
-// Mantén tu package y tu sealed interface MediaResolveResult tal como ya los tienes
+package io.pawviewer.app.data.network
 
 import android.net.Uri
 import android.util.Base64
@@ -7,6 +7,25 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+
+sealed interface MediaResolveResult {
+    data class DirectStream(
+        val streamUrl: String,
+        val title: String
+    ) : MediaResolveResult
+
+    data class NotVideoFile(
+        val directUrl: String,
+        val fileName: String,
+        val reason: String
+    ) : MediaResolveResult
+
+    data class NeedsWebView(
+        val originalUrl: String,
+        val reason: String
+    ) : MediaResolveResult
+}
 
 object MediaFireResolver {
 
@@ -33,12 +52,10 @@ object MediaFireResolver {
             val uri = Uri.parse(trimmed)
             val host = uri.host?.lowercase().orEmpty()
 
-            // 1. Si ya es un enlace directo de descarga, no hace falta bajar HTML
             if (isDirectMediaFireHost(host)) {
                 return@withContext classifyDirectUrl(trimmed, uri.lastPathSegment)
             }
 
-            // 2. Normalizar /view/, /file_premium/ y /download/ a /file/<id>/file
             val targetUrl = normalizeMediaFireUrl(trimmed)
 
             val request = Request.Builder()
@@ -55,7 +72,6 @@ object MediaFireResolver {
                     val finalUrl = response.request.url.toString()
                     val contentType = response.header("Content-Type")?.lowercase().orEmpty()
 
-                    // Si redirigió directo al archivo binario o video
                     if (isDirectMediaFireHost(response.request.url.host.lowercase()) ||
                         contentType.startsWith("video/") ||
                         contentType.startsWith("application/octet-stream")
@@ -115,7 +131,7 @@ object MediaFireResolver {
     private fun isDirectMediaFireHost(host: String): Boolean =
         host.startsWith("download") && host.endsWith("mediafire.com")
 
-    private fun extractDirectUrl(doc: org.jsoup.nodes.Document, rawHtml: String): String? {
+    private fun extractDirectUrl(doc: Document, rawHtml: String): String? {
         val buttonSelectors = listOf(
             "a#downloadButton",
             "a[aria-label=\"Download file\"]",
@@ -133,7 +149,7 @@ object MediaFireResolver {
             val scrambled = el.attr("data-scrambled-url").trim()
             if (scrambled.isNotBlank()) {
                 val decoded = runCatching {
-                    String(Base64.decode(scrambled, Base64.DEFAULT)).trim()
+                    String(Base64.decode(scrambled, Base64.DEFAULT), Charsets.UTF_8).trim()
                 }.getOrNull()
                 if (!decoded.isNullOrBlank() && decoded.startsWith("http")) {
                     return cleanUrl(decoded)
@@ -141,7 +157,6 @@ object MediaFireResolver {
             }
         }
 
-        // Búsqueda en scripts / JSON desescapando \/ y \u002f
         val unescaped = rawHtml
             .replace("\\/", "/")
             .replace("\\u002f", "/", ignoreCase = true)

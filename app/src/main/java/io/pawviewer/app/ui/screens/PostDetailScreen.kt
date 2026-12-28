@@ -1,4 +1,3 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package io.pawviewer.app.ui.screens
 
 import android.content.ClipData
@@ -6,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -30,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -94,18 +93,15 @@ import io.pawviewer.app.ui.components.LoadingStateView
 import io.pawviewer.app.ui.components.MediaPill
 import io.pawviewer.app.ui.components.ServiceBadge
 import io.pawviewer.app.ui.components.formatEpochDate
-import io.pawviewer.app.ui.theme.BorderInk
-import io.pawviewer.app.ui.theme.CharcoalBg
-import io.pawviewer.app.ui.theme.CharcoalElevated
-import io.pawviewer.app.ui.theme.CharcoalSurface
-import io.pawviewer.app.ui.theme.ForestGreen
-import io.pawviewer.app.ui.theme.ForestGreenLight
-import io.pawviewer.app.ui.theme.MediaFireBlue
-import io.pawviewer.app.ui.theme.MegaBlue
+import io.pawviewer.app.ui.theme.Charcoal
+import io.pawviewer.app.ui.theme.Linen
+import io.pawviewer.app.ui.theme.LinenCard
+import io.pawviewer.app.ui.theme.LinenElevated
+import io.pawviewer.app.ui.theme.LinenStroke
 import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextPrimary
-import io.pawviewer.app.ui.theme.TextSecondary
-import io.pawviewer.app.ui.theme.WarmSand
+import io.pawviewer.app.ui.theme.TerracottaDark
+import io.pawviewer.app.ui.theme.TextMutedOnLinen
+import io.pawviewer.app.ui.theme.TextOnLinen
 import io.pawviewer.app.ui.viewmodel.PostDetailViewModel
 
 private enum class PostSectionTab(val label: String) {
@@ -140,7 +136,7 @@ fun PostDetailScreen(
     }
 
     Scaffold(
-        containerColor = CharcoalBg,
+        containerColor = Linen,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -149,6 +145,7 @@ fun PostDetailScreen(
                         text = state.detail?.summary?.title ?: "Post",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium,
                     )
                 },
                 navigationIcon = {
@@ -162,23 +159,23 @@ fun PostDetailScreen(
                             Icon(
                                 if (readerHorizontal) Icons.Filled.ViewStream else Icons.Filled.ViewCarousel,
                                 contentDescription = "Cambiar modo lector",
-                                tint = WarmSand,
+                                tint = Charcoal,
                             )
                         }
                         IconButton(onClick = viewModel::toggleFavorite) {
                             Icon(
                                 if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                 contentDescription = "Favorito",
-                                tint = if (isFavorite) Terracotta else WarmSand,
+                                tint = if (isFavorite) Terracotta else Charcoal,
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CharcoalSurface,
-                    titleContentColor = WarmSand,
-                    navigationIconContentColor = TextPrimary,
-                    actionIconContentColor = TextPrimary,
+                    containerColor = Linen,
+                    titleContentColor = Charcoal,
+                    navigationIconContentColor = Charcoal,
+                    actionIconContentColor = Charcoal,
                 ),
             )
         },
@@ -192,72 +189,75 @@ fun PostDetailScreen(
                 val hasVideosOrLinks = detail.videos.isNotEmpty() || detail.externalLinks.isNotEmpty()
 
                 LazyColumn(
-                    contentPadding = PaddingValues(12.dp),
+                    contentPadding = PaddingValues(14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
                 ) {
-                    // Header info & prominent Favorite button
                     item {
                         Surface(
-                            color = CharcoalSurface,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.5.dp, BorderInk),
+                            color = LinenCard,
+                            shape = RoundedCornerShape(22.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     ServiceBadge(summary.serviceLabel)
                                     val dateText = formatEpochDate(summary.dateMs)
                                     if (dateText.isNotEmpty()) {
-                                        Text(dateText, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                                        Text(dateText, style = MaterialTheme.typography.bodySmall, color = TextMutedOnLinen)
                                     }
                                 }
-                                Text(summary.title, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                                Text(summary.title, style = MaterialTheme.typography.titleLarge, color = TextOnLinen)
 
-                                // Creator button
                                 Surface(
-                                    color = CharcoalElevated,
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, BorderInk),
+                                    color = Charcoal,
+                                    shape = RoundedCornerShape(50),
                                     modifier = Modifier.clickable { onOpenCreator(summary.service, summary.userId) },
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        Icon(Icons.Filled.Person, contentDescription = null, tint = WarmSand, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Filled.Person, contentDescription = null, tint = Linen, modifier = Modifier.size(16.dp))
                                         Text(
                                             text = summary.creatorName ?: "Ver creador #${summary.userId}",
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = WarmSand,
+                                            color = Linen,
                                         )
                                     }
                                 }
 
-                                // Media summary pills
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     if (detail.images.isNotEmpty()) MediaPill(Icons.Filled.Image, "${detail.images.size} imágenes")
-                                    if (detail.videos.isNotEmpty()) MediaPill(Icons.Filled.PlayArrow, "${detail.videos.size} videos", Terracotta, WarmSand)
-                                    if (detail.externalLinks.isNotEmpty()) MediaPill(Icons.Filled.Link, "${detail.externalLinks.size} enlaces", ForestGreen, WarmSand)
+                                    if (detail.videos.isNotEmpty()) MediaPill(Icons.Filled.PlayArrow, "${detail.videos.size} videos", Terracotta, Linen)
+                                    if (detail.externalLinks.isNotEmpty()) MediaPill(Icons.Filled.Link, "${detail.externalLinks.size} enlaces", Charcoal, Linen)
                                     if (detail.zipCount > 0) MediaPill(Icons.Filled.FolderZip, "${detail.zipCount} zip")
                                 }
 
-                                // Primary actions: Favorite (no download clutter!) + Web fallback
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
                                     Button(
                                         onClick = viewModel::toggleFavorite,
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (isFavorite) Terracotta else ForestGreenLight,
-                                            contentColor = WarmSand,
+                                            containerColor = if (isFavorite) Terracotta else Charcoal,
+                                            contentColor = Linen,
                                         ),
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(50),
                                         modifier = Modifier.weight(1f),
                                     ) {
                                         Icon(
@@ -269,16 +269,17 @@ fun PostDetailScreen(
                                         Text(if (isFavorite) "En favoritos" else "Guardar favorito", fontWeight = FontWeight.Bold)
                                     }
                                     Surface(
-                                        color = CharcoalElevated,
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, BorderInk),
-                                        modifier = Modifier.clickable {
-                                            val postUrl = "${settings.normalizedBaseUrl}/${summary.service}/user/${summary.userId}/post/${summary.postId}"
-                                            onOpenWeb(postUrl, summary.title)
-                                        },
+                                        color = LinenElevated,
+                                        shape = CircleShape,
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clickable {
+                                                val postUrl = "${settings.normalizedBaseUrl}/${summary.service}/user/${summary.userId}/post/${summary.postId}"
+                                                onOpenWeb(postUrl, summary.title)
+                                            },
                                     ) {
-                                        Box(modifier = Modifier.padding(10.dp)) {
-                                            Icon(Icons.Filled.OpenInBrowser, contentDescription = "Abrir en web", tint = TextPrimary)
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Filled.OpenInBrowser, contentDescription = "Abrir en web", tint = Charcoal)
                                         }
                                     }
                                 }
@@ -286,15 +287,15 @@ fun PostDetailScreen(
                                 if (summary.tags.isNotEmpty()) {
                                     FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
                                     ) {
                                         summary.tags.take(15).forEach { tag ->
-                                            Surface(color = CharcoalElevated, shape = RoundedCornerShape(6.dp)) {
+                                            Surface(color = LinenElevated, shape = RoundedCornerShape(50)) {
                                                 Text(
                                                     "#$tag",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = TextSecondary,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                                    color = Charcoal,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                                 )
                                             }
                                         }
@@ -303,16 +304,15 @@ fun PostDetailScreen(
 
                                 if (detail.contentPlainText.isNotBlank()) {
                                     Surface(
-                                        color = CharcoalBg,
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, BorderInk),
+                                        color = Linen,
+                                        shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Text(
                                             text = detail.contentPlainText,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = TextPrimary,
-                                            modifier = Modifier.padding(10.dp),
+                                            color = TextOnLinen,
+                                            modifier = Modifier.padding(12.dp),
                                         )
                                     }
                                 }
@@ -320,18 +320,27 @@ fun PostDetailScreen(
                         }
                     }
 
-                    // Quick section tabs so user can jump directly to videos/links
                     if (hasVideosOrLinks || detail.images.isNotEmpty()) {
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PostSectionTab.entries.forEach { tab ->
+                                    val isSel = activeTab == tab
                                     FilterChip(
-                                        selected = activeTab == tab,
+                                        selected = isSel,
                                         onClick = { activeTab = tab },
                                         label = { Text(tab.label) },
+                                        shape = RoundedCornerShape(50),
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = if (tab == PostSectionTab.MEDIA_LINKS) Terracotta else ForestGreenLight,
-                                            selectedLabelColor = WarmSand,
+                                            containerColor = LinenCard,
+                                            labelColor = Charcoal,
+                                            selectedContainerColor = if (tab == PostSectionTab.MEDIA_LINKS) Terracotta else Charcoal,
+                                            selectedLabelColor = Linen,
+                                        ),
+                                        border = FilterChipDefaults.filterChipBorder(
+                                            enabled = true,
+                                            selected = isSel,
+                                            borderColor = LinenStroke,
+                                            selectedBorderColor = Color.Transparent,
                                         ),
                                     )
                                 }
@@ -339,11 +348,15 @@ fun PostDetailScreen(
                         }
                     }
 
-                    // Videos & External Links section
                     if (activeTab == PostSectionTab.ALL || activeTab == PostSectionTab.MEDIA_LINKS) {
                         if (detail.videos.isNotEmpty()) {
                             item {
-                                Text("Videos adjuntos", style = MaterialTheme.typography.titleMedium, color = WarmSand)
+                                Text(
+                                    "VIDEOS ADJUNTOS",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Terracotta,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
                             }
                             itemsIndexed(detail.videos) { _, video ->
                                 AttachedVideoCard(
@@ -356,7 +369,12 @@ fun PostDetailScreen(
                         }
                         if (detail.externalLinks.isNotEmpty()) {
                             item {
-                                Text("Enlaces externos (MediaFire, MEGA y más)", style = MaterialTheme.typography.titleMedium, color = WarmSand)
+                                Text(
+                                    "ENLACES EXTERNOS",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Terracotta,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
                             }
                             itemsIndexed(detail.externalLinks) { _, link ->
                                 ExternalLinkCard(
@@ -385,26 +403,23 @@ fun PostDetailScreen(
                         }
                     }
 
-                    // ZIP hint when ZIP images setting is disabled
                     if (detail.zipCount > 0 && !detail.zipImagesLoaded && activeTab != PostSectionTab.MEDIA_LINKS) {
                         item {
                             Surface(
-                                color = CharcoalElevated,
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, BorderInk),
+                                color = Charcoal,
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    "Este post incluye ${detail.zipCount} archivo(s) .zip. Activa \"Leer imágenes dentro de .zip\" en Ajustes para verlas en streaming por rangos HTTP.",
+                                    "Este post incluye ${detail.zipCount} archivo(s) .zip. Activa "Leer imágenes dentro de .zip" en Ajustes para verlas por rangos HTTP.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = WarmSand,
-                                    modifier = Modifier.padding(10.dp),
+                                    color = Linen,
+                                    modifier = Modifier.padding(12.dp),
                                 )
                             }
                         }
                     }
 
-                    // Images section
                     if (activeTab == PostSectionTab.ALL || activeTab == PostSectionTab.IMAGES) {
                         if (detail.images.isNotEmpty()) {
                             item {
@@ -413,11 +428,16 @@ fun PostDetailScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text("Galería (${detail.images.size})", style = MaterialTheme.typography.titleMedium, color = WarmSand)
+                                    Text(
+                                        "GALERÍA (${detail.images.size})",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Terracotta,
+                                        fontWeight = FontWeight.ExtraBold,
+                                    )
                                     Text(
                                         if (readerHorizontal) "Horizontal" else "Vertical",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary,
+                                        color = TextMutedOnLinen,
                                     )
                                 }
                             }
@@ -433,8 +453,8 @@ fun PostDetailScreen(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(CharcoalSurface)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(LinenCard)
                                             .clickable { zoomStartIndex = index },
                                     ) {
                                         AsyncImage(
@@ -444,17 +464,17 @@ fun PostDetailScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                         Surface(
-                                            color = Color(0xAA121212),
-                                            shape = RoundedCornerShape(6.dp),
+                                            color = Charcoal.copy(alpha = 0.85f),
+                                            shape = RoundedCornerShape(50),
                                             modifier = Modifier
                                                 .align(Alignment.BottomEnd)
-                                                .padding(8.dp),
+                                                .padding(10.dp),
                                         ) {
                                             Text(
                                                 text = if (img.fromZip) "ZIP ${index + 1}/${detail.images.size}" else "${index + 1}/${detail.images.size}",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = WarmSand,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                                color = Linen,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                             )
                                         }
                                     }
@@ -472,7 +492,6 @@ fun PostDetailScreen(
                     }
                 }
 
-                // Fullscreen zoomable viewer
                 zoomStartIndex?.let { startIdx ->
                     FullscreenImageViewerDialog(
                         images = detail.images,
@@ -493,25 +512,27 @@ private fun AttachedVideoCard(
     onOpenExternal: () -> Unit,
 ) {
     Surface(
-        color = CharcoalSurface,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.5.dp, BorderInk),
+        color = LinenCard,
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(color = Terracotta, shape = RoundedCornerShape(6.dp)) {
+                Surface(color = Terracotta, shape = RoundedCornerShape(50)) {
                     Text(
                         video.extension.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = WarmSand,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        color = Linen,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
                 Text(
                     video.name,
                     style = MaterialTheme.typography.titleSmall,
-                    color = TextPrimary,
+                    color = TextOnLinen,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -520,19 +541,19 @@ private fun AttachedVideoCard(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = onPlay,
-                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = WarmSand),
-                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Reproducir en streaming", fontWeight = FontWeight.Bold)
+                    Text("Reproducir en streaming", fontWeight = FontWeight.Bold, maxLines = 1)
                 }
                 IconButton(onClick = onCopy) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = "Copiar URL", tint = TextSecondary)
+                    Icon(Icons.Filled.ContentCopy, contentDescription = "Copiar URL", tint = Charcoal)
                 }
                 IconButton(onClick = onOpenExternal) {
-                    Icon(Icons.Filled.OpenInBrowser, contentDescription = "Externo", tint = TextSecondary)
+                    Icon(Icons.Filled.OpenInBrowser, contentDescription = "Externo", tint = Charcoal)
                 }
             }
         }
@@ -548,10 +569,10 @@ private fun ExternalLinkCard(
     onOpenExternal: () -> Unit,
 ) {
     val badgeColor = when (link.hostType) {
-        LinkHostType.MEDIAFIRE -> MediaFireBlue
-        LinkHostType.MEGA -> MegaBlue
+        LinkHostType.MEDIAFIRE -> Terracotta
+        LinkHostType.MEGA -> TerracottaDark
         LinkHostType.DIRECT_VIDEO, LinkHostType.CATBOX -> Terracotta
-        else -> ForestGreen
+        else -> Charcoal
     }
     val actionLabel = when (link.hostType) {
         LinkHostType.MEDIAFIRE -> "Resolver y reproducir"
@@ -561,25 +582,27 @@ private fun ExternalLinkCard(
     }
 
     Surface(
-        color = CharcoalSurface,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.5.dp, BorderInk),
+        color = LinenCard,
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(color = badgeColor, shape = RoundedCornerShape(6.dp)) {
+                Surface(color = badgeColor, shape = RoundedCornerShape(50)) {
                     Text(
                         link.hostType.label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        color = Linen,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
                 Text(
                     link.label,
                     style = MaterialTheme.typography.titleSmall,
-                    color = TextPrimary,
+                    color = TextOnLinen,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -588,15 +611,15 @@ private fun ExternalLinkCard(
             Text(
                 link.url,
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
+                color = TextMutedOnLinen,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = onPrimaryAction,
-                    colors = ButtonDefaults.buttonColors(containerColor = badgeColor, contentColor = Color.White),
-                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = badgeColor, contentColor = Linen),
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
@@ -609,14 +632,14 @@ private fun ExternalLinkCard(
                 }
                 if (link.hostType == LinkHostType.MEDIAFIRE) {
                     IconButton(onClick = onOpenWeb) {
-                        Icon(Icons.Filled.OpenInBrowser, contentDescription = "Visor Web", tint = WarmSand)
+                        Icon(Icons.Filled.OpenInBrowser, contentDescription = "Visor Web", tint = Charcoal)
                     }
                 }
                 IconButton(onClick = onCopy) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = "Copiar", tint = TextSecondary)
+                    Icon(Icons.Filled.ContentCopy, contentDescription = "Copiar", tint = Charcoal)
                 }
                 IconButton(onClick = onOpenExternal) {
-                    Icon(Icons.Filled.Link, contentDescription = "Abrir fuera", tint = TextSecondary)
+                    Icon(Icons.Filled.Link, contentDescription = "Abrir fuera", tint = Charcoal)
                 }
             }
         }
@@ -635,8 +658,8 @@ private fun HorizontalImageStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(480.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color.Black),
+                .clip(RoundedCornerShape(16.dp))
+                .background(Charcoal),
         ) { page ->
             AsyncImage(
                 model = images[page].url,
@@ -650,7 +673,7 @@ private fun HorizontalImageStrip(
         Text(
             text = "Página ${pagerState.currentPage + 1} de ${images.size} (toca para zoom)",
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary,
+            color = TextMutedOnLinen,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
     }
@@ -667,7 +690,11 @@ private fun FullscreenImageViewerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+        ) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -678,18 +705,18 @@ private fun FullscreenImageViewerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .background(Color(0x99000000))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .background(Charcoal.copy(alpha = 0.72f))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     "${pagerState.currentPage + 1} / ${images.size}",
                     style = MaterialTheme.typography.titleMedium,
-                    color = WarmSand,
+                    color = Linen,
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Color.White)
+                    Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Linen)
                 }
             }
         }

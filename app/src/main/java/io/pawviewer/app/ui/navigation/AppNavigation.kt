@@ -1,22 +1,31 @@
 package io.pawviewer.app.ui.navigation
 
 import android.util.Base64
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,11 +46,9 @@ import io.pawviewer.app.ui.screens.PostDetailScreen
 import io.pawviewer.app.ui.screens.SettingsScreen
 import io.pawviewer.app.ui.screens.VideoPlayerScreen
 import io.pawviewer.app.ui.screens.WebViewScreen
-import io.pawviewer.app.ui.theme.CharcoalBg
-import io.pawviewer.app.ui.theme.CharcoalSurface
-import io.pawviewer.app.ui.theme.ForestGreenLight
-import io.pawviewer.app.ui.theme.TextSecondary
-import io.pawviewer.app.ui.theme.WarmSand
+import io.pawviewer.app.ui.theme.Charcoal
+import io.pawviewer.app.ui.theme.Linen
+import io.pawviewer.app.ui.theme.Terracotta
 import io.pawviewer.app.ui.viewmodel.AppViewModelFactory
 import io.pawviewer.app.ui.viewmodel.CreatorDetailViewModel
 import io.pawviewer.app.ui.viewmodel.ExploreViewModel
@@ -64,6 +71,56 @@ private fun encodeArg(value: String): String =
 
 private fun decodeArg(encoded: String): String =
     String(Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)
+
+@Composable
+private fun FloatingPawBottomBar(
+    currentRoute: String?,
+    onSelect: (String) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            color = Terracotta,
+            shape = RoundedCornerShape(24.dp),
+            shadowElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MAIN_TABS.forEach { tab ->
+                    val selected = currentRoute == tab.route
+                    Surface(
+                        color = if (selected) Charcoal else Linen,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .clickable { onSelect(tab.route) },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tab.label,
+                                tint = if (selected) Linen else Terracotta,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun PawViewerRoot(app: PawViewerApp) {
@@ -96,35 +153,21 @@ fun PawViewerRoot(app: PawViewerApp) {
     }
 
     Scaffold(
-        containerColor = CharcoalBg,
+        containerColor = Linen,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(containerColor = CharcoalSurface) {
-                    MAIN_TABS.forEach { tab ->
-                        val selected = currentRoute == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = WarmSand,
-                                selectedTextColor = WarmSand,
-                                indicatorColor = ForestGreenLight,
-                                unselectedIconColor = TextSecondary,
-                                unselectedTextColor = TextSecondary,
-                            ),
-                        )
-                    }
-                }
+                FloatingPawBottomBar(
+                    currentRoute = currentRoute,
+                    onSelect = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
             }
         },
     ) { innerPadding ->

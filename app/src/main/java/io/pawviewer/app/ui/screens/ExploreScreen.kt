@@ -1,6 +1,6 @@
 package io.pawviewer.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,7 +41,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,11 +63,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.pawviewer.app.R
 import io.pawviewer.app.data.model.ExploreFilter
 import io.pawviewer.app.data.model.FavoritesFilterMode
 import io.pawviewer.app.data.model.SearchMode
@@ -78,16 +81,16 @@ import io.pawviewer.app.ui.components.EmptyStateView
 import io.pawviewer.app.ui.components.ErrorStateView
 import io.pawviewer.app.ui.components.LoadingStateView
 import io.pawviewer.app.ui.components.PostListCard
-import io.pawviewer.app.ui.theme.BorderInk
-import io.pawviewer.app.ui.theme.CharcoalBg
-import io.pawviewer.app.ui.theme.CharcoalElevated
-import io.pawviewer.app.ui.theme.CharcoalSurface
-import io.pawviewer.app.ui.theme.ForestGreen
-import io.pawviewer.app.ui.theme.ForestGreenLight
+import io.pawviewer.app.ui.theme.Charcoal
+import io.pawviewer.app.ui.theme.Linen
+import io.pawviewer.app.ui.theme.LinenCard
+import io.pawviewer.app.ui.theme.LinenElevated
+import io.pawviewer.app.ui.theme.LinenStroke
+import io.pawviewer.app.ui.theme.LinenSurface
 import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextPrimary
-import io.pawviewer.app.ui.theme.TextSecondary
-import io.pawviewer.app.ui.theme.WarmSand
+import io.pawviewer.app.ui.theme.TextMutedOnCharcoal
+import io.pawviewer.app.ui.theme.TextMutedOnLinen
+import io.pawviewer.app.ui.theme.TextOnLinen
 import io.pawviewer.app.ui.viewmodel.ExploreViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -140,7 +143,8 @@ fun ExploreScreen(
     }
 
     Scaffold(
-        containerColor = CharcoalBg,
+        containerColor = Linen,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
@@ -148,59 +152,89 @@ fun ExploreScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            // Top search & mode bar
+            // Cabecera estilo editorial (referencia WayFlow)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CharcoalSurface)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .background(Linen)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(
-                        text = "PAWVIEWER",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = WarmSand,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_paw_cat_mark),
+                            contentDescription = "PawViewer",
+                            modifier = Modifier.size(30.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "PAW",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Charcoal,
+                        )
+                        Text(
+                            text = "VIEWER",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Terracotta,
+                        )
+                    }
                     Surface(
-                        color = CharcoalElevated,
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.5.dp, BorderInk),
+                        color = LinenCard,
+                        shape = RoundedCornerShape(50),
                         modifier = Modifier.clickable { showFilters = true },
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            Icon(Icons.Filled.FilterList, contentDescription = "Filtros", tint = WarmSand, modifier = Modifier.size(18.dp))
-                            Text("Filtros", style = MaterialTheme.typography.labelMedium, color = TextPrimary)
+                            Icon(
+                                Icons.Filled.FilterList,
+                                contentDescription = "Filtros",
+                                tint = Charcoal,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text("Filtros", style = MaterialTheme.typography.labelMedium, color = Charcoal)
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+
+                Spacer(Modifier.height(10.dp))
+
+                // Barra de búsqueda oscura Charcoal en forma de píldora (estilo WayFlow)
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = viewModel::onQueryChange,
                     placeholder = {
                         Text(
                             if (state.filter.mode == SearchMode.CREATORS) "Buscar creador o ID…" else "Buscar en posts…",
-                            color = TextSecondary,
+                            color = TextMutedOnCharcoal,
                         )
                     },
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = WarmSand) },
                     trailingIcon = {
-                        if (state.query.isNotEmpty()) {
-                            IconButton(onClick = {
-                                viewModel.onQueryChange("")
-                                viewModel.submitSearch()
-                            }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Limpiar", tint = TextSecondary)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (state.query.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.onQueryChange("")
+                                        viewModel.submitSearch()
+                                    },
+                                ) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Limpiar", tint = TextMutedOnCharcoal)
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    keyboard?.hide()
+                                    viewModel.submitSearch()
+                                },
+                            ) {
+                                Icon(Icons.Filled.Search, contentDescription = "Buscar", tint = Linen)
                             }
                         }
                     },
@@ -209,18 +243,22 @@ fun ExploreScreen(
                         keyboard?.hide()
                         viewModel.submitSearch()
                     }),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(50),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = WarmSand,
-                        unfocusedBorderColor = BorderInk,
-                        focusedContainerColor = CharcoalBg,
-                        unfocusedContainerColor = CharcoalBg,
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Charcoal,
+                        unfocusedContainerColor = Charcoal,
+                        focusedTextColor = Linen,
+                        unfocusedTextColor = Linen,
+                        cursorColor = Linen,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(8.dp))
+
+                Spacer(Modifier.height(10.dp))
+
+                // Toggle de modo en píldoras
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -228,33 +266,33 @@ fun ExploreScreen(
                     SearchMode.entries.forEach { mode ->
                         val selected = state.filter.mode == mode
                         Surface(
-                            color = if (selected) ForestGreenLight else CharcoalElevated,
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.5.dp, BorderInk),
+                            color = if (selected) Charcoal else LinenCard,
+                            shape = RoundedCornerShape(50),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { viewModel.setMode(mode) },
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier.padding(vertical = 9.dp),
                             ) {
                                 Text(
-                                    text = mode.label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = if (selected) WarmSand else TextSecondary,
+                                    text = mode.label.uppercase(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (selected) Linen else Charcoal,
                                 )
                             }
                         }
                     }
                 }
             }
-            HorizontalDivider(thickness = 1.5.dp, color = BorderInk)
 
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = viewModel::refresh,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
             ) {
                 when {
                     state.isLoading -> LoadingStateView(
@@ -263,17 +301,24 @@ fun ExploreScreen(
                     state.errorMessage != null -> {
                         if (state.needsLoginForFilter) {
                             Column(
-                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Text(state.errorMessage.orEmpty(), color = TextPrimary, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    state.errorMessage.orEmpty(),
+                                    color = TextOnLinen,
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
                                 Spacer(Modifier.height(12.dp))
                                 Button(
                                     onClick = onOpenLogin,
-                                    colors = ButtonDefaults.buttonColors(containerColor = ForestGreenLight, contentColor = WarmSand),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                                    shape = RoundedCornerShape(50),
                                 ) {
-                                    Text("Iniciar sesión en WebView")
+                                    Text("Iniciar sesión en WebView", fontWeight = FontWeight.Bold)
                                 }
                             }
                         } else {
@@ -287,7 +332,7 @@ fun ExploreScreen(
                             LazyVerticalGrid(
                                 state = gridState,
                                 columns = GridCells.Fixed(2),
-                                contentPadding = PaddingValues(10.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxSize(),
@@ -304,10 +349,12 @@ fun ExploreScreen(
                                 if (state.isLoadingMore) {
                                     item(span = { GridItemSpan(2) }) {
                                         Box(
-                                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            CircularProgressIndicator(color = WarmSand, modifier = Modifier.size(28.dp))
+                                            CircularProgressIndicator(color = Terracotta, modifier = Modifier.size(28.dp))
                                         }
                                     }
                                 }
@@ -320,7 +367,7 @@ fun ExploreScreen(
                         } else {
                             LazyColumn(
                                 state = listState,
-                                contentPadding = PaddingValues(10.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxSize(),
                             ) {
@@ -336,10 +383,12 @@ fun ExploreScreen(
                                 if (state.isLoadingMore) {
                                     item {
                                         Box(
-                                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            CircularProgressIndicator(color = WarmSand, modifier = Modifier.size(28.dp))
+                                            CircularProgressIndicator(color = Terracotta, modifier = Modifier.size(28.dp))
                                         }
                                     }
                                 }
@@ -374,13 +423,14 @@ private fun FilterSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = CharcoalSurface,
-        contentColor = TextPrimary,
+        containerColor = LinenSurface,
+        contentColor = TextOnLinen,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
@@ -388,31 +438,25 @@ private fun FilterSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Filtros de exploración", style = MaterialTheme.typography.titleLarge, color = WarmSand)
+                Text("FILTROS", style = MaterialTheme.typography.titleLarge, color = Charcoal)
                 TextButton(onClick = { draft = ExploreFilter(mode = draft.mode) }) {
-                    Text("Restablecer", color = TextSecondary)
+                    Text("Restablecer", color = Terracotta, fontWeight = FontWeight.Bold)
                 }
             }
 
-            // Services (Patreon & Pixiv Fanbox)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Servicios", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                Text("Servicios", style = MaterialTheme.typography.titleSmall, color = Charcoal)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TriStateButton("Patreon", draft.patreon) {
-                        draft = draft.copy(patreon = it)
-                    }
-                    TriStateButton("Pixiv Fanbox", draft.fanbox) {
-                        draft = draft.copy(fanbox = it)
-                    }
+                    TriStateButton("Patreon", draft.patreon) { draft = draft.copy(patreon = it) }
+                    TriStateButton("Pixiv Fanbox", draft.fanbox) { draft = draft.copy(fanbox = it) }
                 }
                 Text(
                     "Toca para alternar: Todos → Solo → Excluir",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+                    color = TextMutedOnLinen,
                 )
             }
 
-            // Sort (Creators mode)
             if (draft.mode == SearchMode.CREATORS) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
@@ -420,11 +464,12 @@ private fun FilterSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Ordenar creadores por", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                        Text("Ordenar creadores por", style = MaterialTheme.typography.titleSmall, color = Charcoal)
                         FilterChip(
                             selected = draft.ascending,
                             onClick = { draft = draft.copy(ascending = !draft.ascending) },
                             label = { Text(if (draft.ascending) "Ascendente" else "Descendente") },
+                            shape = RoundedCornerShape(50),
                             leadingIcon = {
                                 Icon(
                                     if (draft.ascending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
@@ -433,8 +478,18 @@ private fun FilterSheet(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = ForestGreen,
-                                selectedLabelColor = WarmSand,
+                                containerColor = LinenElevated,
+                                labelColor = Charcoal,
+                                iconColor = Charcoal,
+                                selectedContainerColor = Charcoal,
+                                selectedLabelColor = Linen,
+                                selectedLeadingIconColor = Linen,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = draft.ascending,
+                                borderColor = LinenStroke,
+                                selectedBorderColor = Color.Transparent,
                             ),
                         )
                     }
@@ -443,13 +498,23 @@ private fun FilterSheet(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         SortOption.entries.forEach { opt ->
+                            val isSel = draft.sort == opt
                             FilterChip(
-                                selected = draft.sort == opt,
+                                selected = isSel,
                                 onClick = { draft = draft.copy(sort = opt) },
                                 label = { Text(opt.label) },
+                                shape = RoundedCornerShape(50),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = ForestGreenLight,
-                                    selectedLabelColor = WarmSand,
+                                    containerColor = LinenElevated,
+                                    labelColor = Charcoal,
+                                    selectedContainerColor = Charcoal,
+                                    selectedLabelColor = Linen,
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSel,
+                                    borderColor = LinenStroke,
+                                    selectedBorderColor = Color.Transparent,
                                 ),
                             )
                         }
@@ -457,21 +522,30 @@ private fun FilterSheet(
                 }
             }
 
-            // Account Favorites filter
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Favoritos de cuenta", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                Text("Favoritos de cuenta", style = MaterialTheme.typography.titleSmall, color = Charcoal)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     FavoritesFilterMode.entries.forEach { favMode ->
+                        val isSel = draft.accountFavMode == favMode
                         FilterChip(
-                            selected = draft.accountFavMode == favMode,
+                            selected = isSel,
                             onClick = { draft = draft.copy(accountFavMode = favMode) },
                             label = { Text(favMode.label) },
+                            shape = RoundedCornerShape(50),
                             colors = FilterChipDefaults.filterChipColors(
+                                containerColor = LinenElevated,
+                                labelColor = Charcoal,
                                 selectedContainerColor = Terracotta,
-                                selectedLabelColor = WarmSand,
+                                selectedLabelColor = Linen,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isSel,
+                                borderColor = LinenStroke,
+                                selectedBorderColor = Color.Transparent,
                             ),
                         )
                     }
@@ -480,11 +554,13 @@ private fun FilterSheet(
 
             Button(
                 onClick = { onApply(draft) },
-                colors = ButtonDefaults.buttonColors(containerColor = ForestGreenLight, contentColor = WarmSand),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 20.dp),
             ) {
-                Text("Aplicar filtros", fontWeight = FontWeight.Bold)
+                Text("Aplicar filtros", fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 4.dp))
             }
         }
     }
@@ -502,8 +578,8 @@ private fun TriStateButton(
         TriStateFilter.EXCLUDE -> TriStateFilter.ANY
     }
     val bg = when (state) {
-        TriStateFilter.ANY -> CharcoalElevated
-        TriStateFilter.INCLUDE -> ForestGreenLight
+        TriStateFilter.ANY -> LinenElevated
+        TriStateFilter.INCLUDE -> Charcoal
         TriStateFilter.EXCLUDE -> Terracotta
     }
     val badge = when (state) {
@@ -513,15 +589,14 @@ private fun TriStateButton(
     }
     Surface(
         color = bg,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.5.dp, BorderInk),
+        shape = RoundedCornerShape(50),
         modifier = Modifier.clickable { onChange(next) },
     ) {
         Text(
             text = badge,
-            color = if (state == TriStateFilter.ANY) TextPrimary else WarmSand,
+            color = if (state == TriStateFilter.ANY) Charcoal else Linen,
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
         )
     }
 }

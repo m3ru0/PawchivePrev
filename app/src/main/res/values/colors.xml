@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_bg">#20483A</color>
-    <color name="surface_dark">#1B1B1B</color>
+    <color name="ic_launcher_bg">#28282A</color>
+    <color name="surface_linen">#F4EDDE</color>
+    <color name="surface_dark">#28282A</color>
+    <color name="terracotta">#A54E46</color>
 </resources>

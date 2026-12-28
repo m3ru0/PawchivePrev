@@ -78,12 +78,11 @@ import androidx.media3.ui.PlayerView
 import io.pawviewer.app.data.network.MediaFireResolver
 import io.pawviewer.app.data.network.MediaResolveResult
 import io.pawviewer.app.data.network.PawchiveClient
-import io.pawviewer.app.ui.theme.CharcoalBg
-import io.pawviewer.app.ui.theme.ForestGreenLight
+import io.pawviewer.app.ui.theme.Charcoal
+import io.pawviewer.app.ui.theme.CharcoalElevated
+import io.pawviewer.app.ui.theme.Linen
 import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextPrimary
-import io.pawviewer.app.ui.theme.TextSecondary
-import io.pawviewer.app.ui.theme.WarmSand
+import io.pawviewer.app.ui.theme.TextMutedOnCharcoal
 import okhttp3.OkHttpClient
 
 private val NON_VIDEO_EXTENSIONS = setOf(
@@ -235,21 +234,20 @@ fun VideoPlayerScreen(
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        // Controls header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xDD141414))
+                .background(Charcoal.copy(alpha = 0.92f))
                 .padding(horizontal = 6.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Linen)
             }
             Text(
                 text = displayTitle,
                 style = MaterialTheme.typography.titleSmall,
-                color = WarmSand,
+                color = Linen,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -257,7 +255,7 @@ fun VideoPlayerScreen(
             if (exoPlayer != null) {
                 Box {
                     IconButton(onClick = { speedMenuOpen = true }) {
-                        Icon(Icons.Filled.Speed, contentDescription = "Velocidad", tint = Color.White)
+                        Icon(Icons.Filled.Speed, contentDescription = "Velocidad", tint = Linen)
                     }
                     DropdownMenu(expanded = speedMenuOpen, onDismissRequest = { speedMenuOpen = false }) {
                         listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
@@ -277,11 +275,11 @@ fun VideoPlayerScreen(
                 Icon(
                     if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                     contentDescription = "Pantalla completa",
-                    tint = Color.White,
+                    tint = Linen,
                 )
             }
             IconButton(onClick = { onOpenInWebView(sourceUrl, displayTitle) }) {
-                Icon(Icons.Filled.OpenInBrowser, contentDescription = "Visor web", tint = WarmSand)
+                Icon(Icons.Filled.OpenInBrowser, contentDescription = "Visor web", tint = Terracotta)
             }
         }
 
@@ -332,14 +330,14 @@ fun VideoPlayerScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        CircularProgressIndicator(color = WarmSand)
+                        CircularProgressIndicator(color = Terracotta, trackColor = CharcoalElevated)
                         Text(
                             text = if (webViewFallbackUrl != null) {
                                 "Extrayendo enlace de MediaFire (modo web)…"
                             } else {
                                 "Extrayendo enlace directo de MediaFire…"
                             },
-                            color = TextPrimary,
+                            color = Linen,
                         )
                     }
                 }
@@ -347,16 +345,16 @@ fun VideoPlayerScreen(
                 fallbackMessage != null || playerError != null -> {
                     val msg = fallbackMessage ?: playerError.orEmpty()
                     Surface(
-                        color = CharcoalBg,
-                        shape = RoundedCornerShape(12.dp),
+                        color = Charcoal,
+                        shape = RoundedCornerShape(22.dp),
                         modifier = Modifier.padding(24.dp),
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text(msg, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+                            Text(msg, style = MaterialTheme.typography.bodyMedium, color = Linen)
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -364,9 +362,10 @@ fun VideoPlayerScreen(
                                 Button(
                                     onClick = { onOpenInWebView(sourceUrl, displayTitle) },
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = ForestGreenLight,
-                                        contentColor = WarmSand,
+                                        containerColor = Terracotta,
+                                        contentColor = Linen,
                                     ),
                                 ) {
                                     Icon(Icons.Filled.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -376,9 +375,10 @@ fun VideoPlayerScreen(
                                 Button(
                                     onClick = { attemptCounter++ },
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Terracotta,
-                                        contentColor = WarmSand,
+                                        containerColor = CharcoalElevated,
+                                        contentColor = Linen,
                                     ),
                                 ) {
                                     Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -392,9 +392,10 @@ fun VideoPlayerScreen(
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sourceUrl)))
                                     }
                                 },
+                                shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF333333),
-                                    contentColor = TextSecondary,
+                                    containerColor = CharcoalElevated,
+                                    contentColor = TextMutedOnCharcoal,
                                 ),
                             ) {
                                 Text("Abrir en navegador externo", maxLines = 1, softWrap = false)

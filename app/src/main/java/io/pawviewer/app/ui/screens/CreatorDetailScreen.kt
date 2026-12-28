@@ -1,6 +1,5 @@
 package io.pawviewer.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,16 +73,14 @@ import io.pawviewer.app.ui.components.LoadingStateView
 import io.pawviewer.app.ui.components.PostListCard
 import io.pawviewer.app.ui.components.ServiceBadge
 import io.pawviewer.app.ui.components.formatEpochDate
-import io.pawviewer.app.ui.theme.BorderInk
-import io.pawviewer.app.ui.theme.CharcoalBg
-import io.pawviewer.app.ui.theme.CharcoalElevated
-import io.pawviewer.app.ui.theme.CharcoalSurface
-import io.pawviewer.app.ui.theme.ForestGreen
-import io.pawviewer.app.ui.theme.ForestGreenLight
+import io.pawviewer.app.ui.theme.Charcoal
+import io.pawviewer.app.ui.theme.Linen
+import io.pawviewer.app.ui.theme.LinenCard
+import io.pawviewer.app.ui.theme.LinenElevated
+import io.pawviewer.app.ui.theme.LinenStroke
 import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextPrimary
-import io.pawviewer.app.ui.theme.TextSecondary
-import io.pawviewer.app.ui.theme.WarmSand
+import io.pawviewer.app.ui.theme.TextMutedOnLinen
+import io.pawviewer.app.ui.theme.TextOnLinen
 import io.pawviewer.app.ui.viewmodel.CreatorDetailViewModel
 import io.pawviewer.app.ui.viewmodel.CreatorPostFilter
 
@@ -122,7 +120,7 @@ fun CreatorDetailScreen(
     }
 
     Scaffold(
-        containerColor = CharcoalBg,
+        containerColor = Linen,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -131,6 +129,7 @@ fun CreatorDetailScreen(
                         text = state.detail?.summary?.name ?: "Creador",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleLarge,
                     )
                 },
                 navigationIcon = {
@@ -144,7 +143,7 @@ fun CreatorDetailScreen(
                             Icon(
                                 imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                 contentDescription = "Favorito",
-                                tint = if (isFavorite) Terracotta else WarmSand,
+                                tint = if (isFavorite) Terracotta else Charcoal,
                             )
                         }
                         IconButton(onClick = {
@@ -155,10 +154,10 @@ fun CreatorDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CharcoalSurface,
-                    titleContentColor = WarmSand,
-                    navigationIconContentColor = TextPrimary,
-                    actionIconContentColor = TextPrimary,
+                    containerColor = Linen,
+                    titleContentColor = Charcoal,
+                    navigationIconContentColor = Charcoal,
+                    actionIconContentColor = Charcoal,
                 ),
             )
         },
@@ -180,53 +179,58 @@ fun CreatorDetailScreen(
 
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
                 ) {
-                    // Header Card
                     item {
                         Surface(
-                            color = CharcoalSurface,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.5.dp, BorderInk),
+                            color = LinenCard,
+                            shape = RoundedCornerShape(22.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     AsyncImage(
                                         model = iconUrl,
                                         contentDescription = creator.name,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
-                                            .size(72.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(CharcoalElevated),
+                                            .size(74.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(LinenElevated),
                                     )
                                     Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(creator.name, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(creator.name, style = MaterialTheme.typography.titleLarge, color = TextOnLinen)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                             ServiceBadge(creator.serviceLabel)
                                             if (creator.favoritedCount > 0) {
-                                                Text("${creator.favoritedCount} favs", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                                                Text("${creator.favoritedCount} favs", style = MaterialTheme.typography.bodySmall, color = TextMutedOnLinen)
                                             }
                                         }
                                         if (!creator.publicId.isNullOrBlank() && !creator.publicId.equals(creator.name, true)) {
-                                            Text("@${creator.publicId}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                                            Text("@${creator.publicId}", style = MaterialTheme.typography.bodySmall, color = Terracotta)
                                         }
                                     }
                                 }
 
-                                // Prominent Favorite button (prioritized per user decision)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(
                                         onClick = viewModel::toggleFavorite,
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (isFavorite) Terracotta else ForestGreenLight,
-                                            contentColor = WarmSand,
+                                            containerColor = if (isFavorite) Terracotta else Charcoal,
+                                            contentColor = Linen,
                                         ),
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(50),
                                         modifier = Modifier.weight(1f),
                                     ) {
                                         Icon(
@@ -240,17 +244,16 @@ fun CreatorDetailScreen(
                                     if (detail.hasFancards) {
                                         Button(
                                             onClick = viewModel::loadFancards,
-                                            colors = ButtonDefaults.buttonColors(containerColor = CharcoalElevated, contentColor = WarmSand),
-                                            shape = RoundedCornerShape(8.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = LinenElevated, contentColor = Charcoal),
+                                            shape = RoundedCornerShape(50),
                                         ) {
                                             Icon(Icons.Filled.Collections, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text("Fancards")
+                                            Text("Fancards", fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
 
-                                // Linked accounts
                                 if (detail.linkedAccounts.isNotEmpty()) {
                                     FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -258,43 +261,40 @@ fun CreatorDetailScreen(
                                     ) {
                                         detail.linkedAccounts.forEach { link ->
                                             Surface(
-                                                color = ForestGreen,
-                                                shape = RoundedCornerShape(6.dp),
-                                                border = BorderStroke(1.dp, BorderInk),
+                                                color = Charcoal,
+                                                shape = RoundedCornerShape(50),
                                                 modifier = Modifier.clickable { onOpenCreator(link.service, link.id) },
                                             ) {
                                                 Text(
                                                     "${link.name} (${link.serviceLabel})",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = WarmSand,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                    color = Linen,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                                 )
                                             }
                                         }
                                     }
                                 }
 
-                                // Latest announcement
                                 detail.announcements.firstOrNull()?.let { ann ->
                                     Surface(
-                                        color = CharcoalElevated,
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, BorderInk),
+                                        color = Linen,
+                                        shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable { expandAnnouncements = !expandAnnouncements },
                                     ) {
-                                        Column(modifier = Modifier.padding(10.dp)) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
                                             Text(
-                                                "Aviso (${formatEpochDate(ann.addedMs)})",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = WarmSand,
+                                                "AVISO (${formatEpochDate(ann.addedMs)})",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Terracotta,
                                             )
-                                            Spacer(Modifier.height(2.dp))
+                                            Spacer(Modifier.height(3.dp))
                                             Text(
                                                 text = ann.text,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = TextSecondary,
+                                                color = TextOnLinen,
                                                 maxLines = if (expandAnnouncements) Int.MAX_VALUE else 3,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
@@ -302,22 +302,21 @@ fun CreatorDetailScreen(
                                     }
                                 }
 
-                                // Top tags
                                 if (detail.tags.isNotEmpty()) {
                                     FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
                                     ) {
                                         detail.tags.take(12).forEach { tag ->
                                             Surface(
-                                                color = CharcoalElevated,
-                                                shape = RoundedCornerShape(6.dp),
+                                                color = LinenElevated,
+                                                shape = RoundedCornerShape(50),
                                             ) {
                                                 Text(
                                                     "#$tag",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = TextSecondary,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                                    color = Charcoal,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                                 )
                                             }
                                         }
@@ -327,17 +326,26 @@ fun CreatorDetailScreen(
                         }
                     }
 
-                    // Filter chips
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CreatorPostFilter.entries.forEach { f ->
+                                val isSel = state.filter == f
                                 FilterChip(
-                                    selected = state.filter == f,
+                                    selected = isSel,
                                     onClick = { viewModel.setFilter(f) },
                                     label = { Text(f.label) },
+                                    shape = RoundedCornerShape(50),
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = ForestGreenLight,
-                                        selectedLabelColor = WarmSand,
+                                        containerColor = LinenCard,
+                                        labelColor = Charcoal,
+                                        selectedContainerColor = Charcoal,
+                                        selectedLabelColor = Linen,
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = isSel,
+                                        borderColor = LinenStroke,
+                                        selectedBorderColor = Color.Transparent,
                                     ),
                                 )
                             }
@@ -366,18 +374,24 @@ fun CreatorDetailScreen(
 
                     if (state.isLoadingMore) {
                         item {
-                            Box(modifier = Modifier.fillMaxWidth().padding(14.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = WarmSand, modifier = Modifier.size(28.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(color = Terracotta, modifier = Modifier.size(28.dp))
                             }
                         }
                     } else if (state.hasMore) {
                         item {
                             Button(
                                 onClick = viewModel::loadMore,
-                                colors = ButtonDefaults.buttonColors(containerColor = CharcoalElevated, contentColor = WarmSand),
+                                colors = ButtonDefaults.buttonColors(containerColor = LinenCard, contentColor = Charcoal),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("Cargar más posts")
+                                Text("Cargar más posts", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -386,29 +400,31 @@ fun CreatorDetailScreen(
         }
     }
 
-    // Fancards modal
     state.fancards?.let { cards ->
         Dialog(
             onDismissRequest = viewModel::dismissFancards,
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            Surface(color = CharcoalBg, modifier = Modifier.fillMaxSize()) {
+            Surface(color = Linen, modifier = Modifier.fillMaxSize()) {
                 Column {
                     Row(
-                        modifier = Modifier.fillMaxWidth().background(CharcoalSurface).padding(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Linen)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("Fancards (${cards.size})", style = MaterialTheme.typography.titleLarge, color = WarmSand)
+                        Text("FANCARDS (${cards.size})", style = MaterialTheme.typography.titleLarge, color = Charcoal)
                         IconButton(onClick = viewModel::dismissFancards) {
-                            Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = TextPrimary)
+                            Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Charcoal)
                         }
                     }
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(cards) { card ->
                             AsyncImage(
@@ -418,7 +434,7 @@ fun CreatorDetailScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(0.75f)
-                                    .clip(RoundedCornerShape(8.dp)),
+                                    .clip(RoundedCornerShape(14.dp)),
                             )
                         }
                     }

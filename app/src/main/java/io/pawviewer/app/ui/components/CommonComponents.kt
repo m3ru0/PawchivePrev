@@ -1,11 +1,11 @@
 package io.pawviewer.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -48,15 +50,14 @@ import io.pawviewer.app.data.model.CreatorSummary
 import io.pawviewer.app.data.model.PostSummary
 import io.pawviewer.app.data.model.resolveMediaPath
 import io.pawviewer.app.data.prefs.UserSettings
-import io.pawviewer.app.ui.theme.BorderInk
-import io.pawviewer.app.ui.theme.CharcoalElevated
-import io.pawviewer.app.ui.theme.CharcoalSurface
-import io.pawviewer.app.ui.theme.ForestGreen
-import io.pawviewer.app.ui.theme.ForestGreenLight
+import io.pawviewer.app.ui.theme.Charcoal
+import io.pawviewer.app.ui.theme.Linen
+import io.pawviewer.app.ui.theme.LinenCard
+import io.pawviewer.app.ui.theme.LinenElevated
 import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextPrimary
-import io.pawviewer.app.ui.theme.TextSecondary
-import io.pawviewer.app.ui.theme.WarmSand
+import io.pawviewer.app.ui.theme.TerracottaDark
+import io.pawviewer.app.ui.theme.TextMutedOnLinen
+import io.pawviewer.app.ui.theme.TextOnLinen
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -74,35 +75,38 @@ fun formatEpochDate(ms: Long): String {
 @Composable
 fun ServiceBadge(label: String, modifier: Modifier = Modifier) {
     val bg = when {
-        label.contains("Fanbox", ignoreCase = true) -> Color(0xFF284B63)
-        label.contains("Patreon", ignoreCase = true) -> Color(0xFF7D3425)
-        else -> ForestGreen
+        label.contains("Fanbox", ignoreCase = true) -> Charcoal
+        label.contains("Patreon", ignoreCase = true) -> Terracotta
+        else -> TerracottaDark
     }
     Surface(
         modifier = modifier,
         color = bg,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, BorderInk),
+        shape = RoundedCornerShape(50),
     ) {
         Text(
-            text = label,
+            text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = WarmSand,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            color = Linen,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             maxLines = 1,
         )
     }
 }
 
 @Composable
-fun MediaPill(icon: ImageVector, text: String, containerColor: Color = CharcoalElevated, contentColor: Color = TextPrimary) {
+fun MediaPill(
+    icon: ImageVector,
+    text: String,
+    containerColor: Color = LinenElevated,
+    contentColor: Color = Charcoal,
+) {
     Surface(
         color = containerColor,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, BorderInk),
+        shape = RoundedCornerShape(50),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -126,16 +130,16 @@ fun CreatorGridCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        color = CharcoalSurface,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.5.dp, BorderInk),
+        color = LinenCard,
+        shape = RoundedCornerShape(20.dp),
     ) {
-        Column {
+        Column(modifier = Modifier.padding(8.dp)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .background(CharcoalElevated),
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(LinenElevated),
             ) {
                 AsyncImage(
                     model = iconUrl,
@@ -150,29 +154,29 @@ fun CreatorGridCard(
                         .padding(6.dp),
                 )
                 Surface(
-                    color = if (isFavorite) Terracotta else Color(0xBB181818),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, BorderInk),
+                    color = if (isFavorite) Terracotta else Linen.copy(alpha = 0.90f),
+                    shape = CircleShape,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
+                        .size(30.dp)
                         .clickable(onClick = onToggleFavorite),
                 ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = "Favorito",
-                        tint = if (isFavorite) WarmSand else TextPrimary,
-                        modifier = Modifier
-                            .padding(5.dp)
-                            .size(18.dp),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = "Favorito",
+                            tint = if (isFavorite) Linen else Charcoal,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
-            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
                 Text(
                     text = creator.name,
                     style = MaterialTheme.typography.titleSmall,
-                    color = TextPrimary,
+                    color = TextOnLinen,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -186,7 +190,7 @@ fun CreatorGridCard(
                             if (updated.isNotEmpty()) append(updated)
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
+                        color = TextMutedOnLinen,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -210,21 +214,20 @@ fun PostListCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        color = CharcoalSurface,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.5.dp, BorderInk),
+        color = LinenCard,
+        shape = RoundedCornerShape(20.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
+                .padding(10.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Box(
                 modifier = Modifier
                     .size(width = 88.dp, height = 104.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(CharcoalElevated),
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(LinenElevated),
             ) {
                 AsyncImage(
                     model = thumbUrl,
@@ -235,21 +238,24 @@ fun PostListCard(
                 if (post.videoCount > 0) {
                     Surface(
                         color = Terracotta,
-                        shape = RoundedCornerShape(4.dp),
+                        shape = CircleShape,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(4.dp),
+                            .padding(5.dp)
+                            .size(22.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = "Tiene video",
-                            tint = WarmSand,
-                            modifier = Modifier.size(16.dp),
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = "Tiene video",
+                                tint = Linen,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
                     }
                 }
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -259,14 +265,14 @@ fun PostListCard(
                     ServiceBadge(label = post.serviceLabel)
                     val dateStr = formatEpochDate(post.dateMs)
                     if (dateStr.isNotEmpty()) {
-                        Text(dateStr, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(dateStr, style = MaterialTheme.typography.labelSmall, color = TextMutedOnLinen)
                     }
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(5.dp))
                 Text(
                     text = post.title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = TextPrimary,
+                    color = TextOnLinen,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -274,7 +280,8 @@ fun PostListCard(
                     Text(
                         text = post.creatorName,
                         style = MaterialTheme.typography.bodySmall,
-                        color = WarmSand,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Terracotta,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -284,12 +291,12 @@ fun PostListCard(
                     Text(
                         text = post.previewText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
+                        color = TextMutedOnLinen,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -300,10 +307,10 @@ fun PostListCard(
                             MediaPill(Icons.Filled.Image, "${post.imageCount}")
                         }
                         if (post.videoCount > 0) {
-                            MediaPill(Icons.Filled.PlayArrow, "${post.videoCount}", Terracotta, WarmSand)
+                            MediaPill(Icons.Filled.PlayArrow, "${post.videoCount}", Terracotta, Linen)
                         }
                         if (post.linkCount > 0) {
-                            MediaPill(Icons.Filled.Link, "${post.linkCount}", ForestGreen, WarmSand)
+                            MediaPill(Icons.Filled.Link, "${post.linkCount}", Charcoal, Linen)
                         }
                         if (post.zipCount > 0) {
                             MediaPill(Icons.Filled.FolderZip, "${post.zipCount}")
@@ -311,12 +318,12 @@ fun PostListCard(
                     }
                     IconButton(
                         onClick = onToggleFavorite,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(30.dp),
                     ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                             contentDescription = "Favorito",
-                            tint = if (isFavorite) Terracotta else TextSecondary,
+                            tint = if (isFavorite) Terracotta else TextMutedOnLinen,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -330,32 +337,48 @@ fun PostListCard(
 fun LoadingStateView(message: String = "Cargando…", modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            CircularProgressIndicator(color = WarmSand, trackColor = CharcoalElevated)
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            CircularProgressIndicator(color = Terracotta, trackColor = LinenElevated)
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = TextMutedOnLinen)
         }
     }
 }
 
 @Composable
 fun ErrorStateView(message: String, onRetry: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.BrokenImage, contentDescription = null, tint = Terracotta, modifier = Modifier.size(44.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextPrimary,
-                fontWeight = FontWeight.Medium,
-            )
-            if (onRetry != null) {
-                Button(
-                    onClick = onRetry,
-                    colors = ButtonDefaults.buttonColors(containerColor = ForestGreenLight, contentColor = WarmSand),
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Reintentar")
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            color = LinenCard,
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.BrokenImage, contentDescription = null, tint = Terracotta, modifier = Modifier.size(42.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextOnLinen,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                )
+                if (onRetry != null) {
+                    Button(
+                        onClick = onRetry,
+                        colors = ButtonDefaults.buttonColors(containerColor = Charcoal, contentColor = Linen),
+                        shape = RoundedCornerShape(50),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Reintentar", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -364,10 +387,18 @@ fun ErrorStateView(message: String, onRetry: (() -> Unit)? = null, modifier: Mod
 
 @Composable
 fun EmptyStateView(title: String, subtitle: String, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = WarmSand)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Charcoal, textAlign = TextAlign.Center)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextMutedOnLinen, textAlign = TextAlign.Center)
         }
     }
 }

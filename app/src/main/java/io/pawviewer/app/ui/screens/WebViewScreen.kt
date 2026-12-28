@@ -59,12 +59,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.pawviewer.app.data.network.PawchiveClient
-import io.pawviewer.app.ui.theme.CharcoalBg
-import io.pawviewer.app.ui.theme.CharcoalSurface
-import io.pawviewer.app.ui.theme.ForestGreenLight
+import io.pawviewer.app.ui.theme.Charcoal
+import io.pawviewer.app.ui.theme.Linen
+import io.pawviewer.app.ui.theme.LinenCard
 import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextPrimary
-import io.pawviewer.app.ui.theme.WarmSand
+import io.pawviewer.app.ui.theme.TextMutedOnLinen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
@@ -104,14 +103,14 @@ fun WebViewScreen(
     }
 
     Scaffold(
-        containerColor = CharcoalBg,
+        containerColor = Linen,
         topBar = {
             if (customVideoView == null) {
                 TopAppBar(
                     title = {
                         Column {
                             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                            Text(currentUrl, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = Color(0xFFB7B0A0))
+                            Text(currentUrl, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = TextMutedOnLinen)
                         }
                     },
                     navigationIcon = {
@@ -132,10 +131,10 @@ fun WebViewScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = CharcoalSurface,
-                        titleContentColor = WarmSand,
-                        navigationIconContentColor = TextPrimary,
-                        actionIconContentColor = TextPrimary,
+                        containerColor = Linen,
+                        titleContentColor = Charcoal,
+                        navigationIconContentColor = Charcoal,
+                        actionIconContentColor = Charcoal,
                     ),
                 )
             }
@@ -145,15 +144,15 @@ fun WebViewScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CharcoalSurface)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .background(Charcoal)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
                         "Inicia sesión y luego pulsa Listo",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextPrimary,
+                        color = Linen,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
@@ -162,8 +161,8 @@ fun WebViewScreen(
                             runCatching { CookieManager.getInstance().flush() }
                             onLoginDone()
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = ForestGreenLight, contentColor = WarmSand),
-                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                        shape = RoundedCornerShape(50),
                     ) {
                         Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
@@ -173,7 +172,11 @@ fun WebViewScreen(
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
             AndroidView(
                 factory = { ctx ->
                     WebView(ctx).apply {
@@ -216,11 +219,9 @@ fun WebViewScreen(
                             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                 val reqUri = request?.url ?: return false
                                 val scheme = reqUri.scheme?.lowercase() ?: return true
-                                // Block ad intent/market redirects
                                 if (scheme != "http" && scheme != "https") {
                                     return true
                                 }
-                                // Keep MEGA / MediaFire / login pages inside without bouncing to random ad networks
                                 val reqHost = reqUri.host?.lowercase().orEmpty()
                                 val isAllowedHost = isLoginMode ||
                                     targetHost == null ||
@@ -243,7 +244,6 @@ fun WebViewScreen(
                                 progress = newProgress
                             }
 
-                            // Block aggressive popup tabs
                             override fun onCreateWindow(
                                 view: WebView?,
                                 isDialog: Boolean,
@@ -273,15 +273,19 @@ fun WebViewScreen(
                 LinearProgressIndicator(
                     progress = { progress / 100f },
                     color = Terracotta,
-                    trackColor = CharcoalSurface,
-                    modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                    trackColor = LinenCard,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter),
                 )
             }
 
             customVideoView?.let { fsView ->
                 AndroidView(
                     factory = { fsView },
-                    modifier = Modifier.fillMaxSize().background(Color.Black),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black),
                 )
             }
         }

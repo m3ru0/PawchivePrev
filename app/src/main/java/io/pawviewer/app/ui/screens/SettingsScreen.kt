@@ -2,24 +2,23 @@ package io.pawviewer.app.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -47,15 +46,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.pawviewer.app.data.prefs.PostDatePref
 import io.pawviewer.app.data.prefs.ReaderMode
 import io.pawviewer.app.data.prefs.UserSettings
-import io.pawviewer.app.ui.theme.BorderInk
-import io.pawviewer.app.ui.theme.CharcoalBg
-import io.pawviewer.app.ui.theme.CharcoalElevated
-import io.pawviewer.app.ui.theme.CharcoalSurface
-import io.pawviewer.app.ui.theme.ForestGreenLight
+import io.pawviewer.app.ui.theme.Charcoal
+import io.pawviewer.app.ui.theme.Linen
+import io.pawviewer.app.ui.theme.LinenCard
+import io.pawviewer.app.ui.theme.LinenElevated
+import io.pawviewer.app.ui.theme.LinenStroke
 import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextPrimary
-import io.pawviewer.app.ui.theme.TextSecondary
-import io.pawviewer.app.ui.theme.WarmSand
+import io.pawviewer.app.ui.theme.TextMutedOnLinen
+import io.pawviewer.app.ui.theme.TextOnLinen
 import io.pawviewer.app.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.launch
 
@@ -104,77 +102,88 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = CharcoalBg,
+        containerColor = Linen,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CharcoalSurface)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .background(Linen)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
-                Text("AJUSTES", style = MaterialTheme.typography.headlineSmall, color = WarmSand)
+                Text("AJU", style = MaterialTheme.typography.headlineSmall, color = Charcoal)
+                Text("STES", style = MaterialTheme.typography.headlineSmall, color = Terracotta)
             }
-            HorizontalDivider(thickness = 1.5.dp, color = BorderInk)
 
             LazyColumn(
-                contentPadding = PaddingValues(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                // Domain settings
                 item {
                     SectionCard("Dominio base (anticaídas)") {
                         Text(
                             "Si Pawchive cambia de dominio, cámbialo aquí. Tus favoritos guardados usan rutas relativas y no se pierden.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
+                            color = TextMutedOnLinen,
                         )
                         OutlinedTextField(
                             value = baseUrlInput,
                             onValueChange = { baseUrlInput = it },
                             singleLine = true,
                             label = { Text("URL base") },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(50),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = WarmSand,
-                                unfocusedBorderColor = BorderInk,
-                                focusedTextColor = TextPrimary,
-                                unfocusedTextColor = TextPrimary,
+                                focusedBorderColor = Charcoal,
+                                unfocusedBorderColor = LinenStroke,
+                                focusedContainerColor = Linen,
+                                unfocusedContainerColor = Linen,
+                                focusedTextColor = Charcoal,
+                                unfocusedTextColor = Charcoal,
+                                focusedLabelColor = Charcoal,
+                                unfocusedLabelColor = TextMutedOnLinen,
+                                cursorColor = Terracotta,
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
                             "Imágenes derivadas: ${settings.imgUrl}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = WarmSand,
+                            color = Terracotta,
+                            fontWeight = FontWeight.SemiBold,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { viewModel.saveBaseUrl(baseUrlInput) },
-                                colors = ButtonDefaults.buttonColors(containerColor = ForestGreenLight, contentColor = WarmSand),
+                                colors = ButtonDefaults.buttonColors(containerColor = Charcoal, contentColor = Linen),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Guardar dominio")
+                                Text("Guardar dominio", fontWeight = FontWeight.Bold)
                             }
                             TextButton(onClick = {
                                 baseUrlInput = UserSettings.DEFAULT_BASE_URL
                                 viewModel.saveBaseUrl(UserSettings.DEFAULT_BASE_URL)
                             }) {
-                                Text("Defecto", color = TextSecondary)
+                                Text("Defecto", color = TextMutedOnLinen, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
 
-                // Account & Sync
                 item {
                     SectionCard("Cuenta y favoritos") {
                         Text(
                             "Estado: ${if (settings.accountLoggedIn) "Sesión activa" else "No conectado"}",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (settings.accountLoggedIn) WarmSand else TextSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (settings.accountLoggedIn) Terracotta else TextMutedOnLinen,
                         )
                         ToggleRow(
                             title = "Sincronizar cambios con la cuenta",
@@ -185,56 +194,58 @@ fun SettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = onOpenLogin,
-                                colors = ButtonDefaults.buttonColors(containerColor = ForestGreenLight, contentColor = WarmSand),
+                                colors = ButtonDefaults.buttonColors(containerColor = Charcoal, contentColor = Linen),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Iniciar sesión")
+                                Text("Iniciar sesión", maxLines = 1)
                             }
                             Button(
                                 onClick = viewModel::syncAccountNow,
                                 enabled = !isBusy,
-                                colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = WarmSand),
+                                colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Sincronizar ahora")
+                                Text("Sincronizar ahora", maxLines = 1, fontWeight = FontWeight.Bold)
                             }
                         }
                         if (settings.accountLoggedIn) {
                             TextButton(onClick = viewModel::logoutAccount) {
-                                Text("Cerrar sesión (mantiene favoritos locales)", color = TextSecondary)
+                                Text("Cerrar sesión (mantiene favoritos locales)", color = TextMutedOnLinen)
                             }
                         }
                     }
                 }
 
-                // Local backup
                 item {
                     SectionCard("Respaldo local (JSON)") {
                         Text(
                             "Exporta o importa tus favoritos locales como copia extra de seguridad.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
+                            color = TextMutedOnLinen,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { exportLauncher.launch("pawviewer_favoritos.json") },
-                                colors = ButtonDefaults.buttonColors(containerColor = CharcoalElevated, contentColor = WarmSand),
+                                colors = ButtonDefaults.buttonColors(containerColor = LinenElevated, contentColor = Charcoal),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Exportar JSON")
+                                Text("Exportar JSON", fontWeight = FontWeight.Bold)
                             }
                             Button(
                                 onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                                colors = ButtonDefaults.buttonColors(containerColor = CharcoalElevated, contentColor = WarmSand),
+                                colors = ButtonDefaults.buttonColors(containerColor = LinenElevated, contentColor = Charcoal),
+                                shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text("Importar JSON")
+                                Text("Importar JSON", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
 
-                // Media & Reading
                 item {
                     SectionCard("Imágenes y fuente") {
                         ToggleRow(
@@ -262,51 +273,54 @@ fun SettingsScreen(
                             onCheckedChange = viewModel::setShowFancards,
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text("Fecha preferida de posts", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                        Text("Fecha preferida de posts", style = MaterialTheme.typography.titleSmall, color = Charcoal)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             PostDatePref.entries.forEach { pref ->
                                 val selected = settings.postDatePref == pref
                                 Surface(
-                                    color = if (selected) ForestGreenLight else CharcoalElevated,
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, BorderInk),
-                                    modifier = Modifier.weight(1f).clickable { viewModel.setPostDatePref(pref) },
+                                    color = if (selected) Charcoal else LinenElevated,
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { viewModel.setPostDatePref(pref) },
                                 ) {
-                                    Text(
-                                        text = when (pref) {
-                                            PostDatePref.PUBLISHED -> "Publicación"
-                                            PostDatePref.ADDED -> "Añadido"
-                                            PostDatePref.EDITED -> "Editado"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (selected) WarmSand else TextSecondary,
-                                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
-                                    )
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp)) {
+                                        Text(
+                                            text = when (pref) {
+                                                PostDatePref.PUBLISHED -> "Publicación"
+                                                PostDatePref.ADDED -> "Añadido"
+                                                PostDatePref.EDITED -> "Editado"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (selected) Linen else Charcoal,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                // Reader & Video
                 item {
                     SectionCard("Lector y video") {
-                        Text("Modo de galería por defecto", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                        Text("Modo de galería por defecto", style = MaterialTheme.typography.titleSmall, color = Charcoal)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             ReaderMode.entries.forEach { mode ->
                                 val selected = settings.readerMode == mode
                                 Surface(
-                                    color = if (selected) ForestGreenLight else CharcoalElevated,
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, BorderInk),
-                                    modifier = Modifier.weight(1f).clickable { viewModel.setReaderMode(mode) },
+                                    color = if (selected) Charcoal else LinenElevated,
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { viewModel.setReaderMode(mode) },
                                 ) {
-                                    Text(
-                                        mode.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) WarmSand else TextSecondary,
-                                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
-                                    )
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp)) {
+                                        Text(
+                                            mode.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (selected) Linen else Charcoal,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -318,10 +332,11 @@ fun SettingsScreen(
                         )
                         Button(
                             onClick = viewModel::clearCache,
-                            colors = ButtonDefaults.buttonColors(containerColor = CharcoalElevated, contentColor = TextPrimary),
+                            colors = ButtonDefaults.buttonColors(containerColor = LinenElevated, contentColor = Charcoal),
+                            shape = RoundedCornerShape(50),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Limpiar caché de red")
+                            Text("Limpiar caché de red", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -333,13 +348,20 @@ fun SettingsScreen(
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Surface(
-        color = CharcoalSurface,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.5.dp, BorderInk),
+        color = LinenCard,
+        shape = RoundedCornerShape(22.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = WarmSand, fontWeight = FontWeight.Bold)
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                title.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = Terracotta,
+                fontWeight = FontWeight.ExtraBold,
+            )
             content()
         }
     }
@@ -357,16 +379,23 @@ private fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = TextOnLinen)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextMutedOnLinen)
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = WarmSand,
-                checkedTrackColor = ForestGreenLight,
+                checkedThumbColor = Linen,
+                checkedTrackColor = Terracotta,
+                uncheckedThumbColor = Charcoal,
+                uncheckedTrackColor = LinenElevated,
+                uncheckedBorderColor = LinenStroke,
             ),
         )
     }

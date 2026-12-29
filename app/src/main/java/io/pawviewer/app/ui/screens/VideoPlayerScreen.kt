@@ -122,8 +122,8 @@ fun VideoPlayerScreen(
     var resolvedStreamUrl by remember(sourceUrl, shouldUseExternalResolver) {
         mutableStateOf(if (shouldUseExternalResolver) null else sourceUrl)
     }
-    var resolvedHeaders by remember(sourceUrl, shouldUseExternalResolver) {
-        mutableStateOf>(emptyMap())
+    var resolvedHeaders by remember(sourceUrl, retryNonce) { // deja los parámetros que ya tenga esa línea
+        mutableStateOf(emptyMap<String, String>())
     }
     var displayTitle by remember(sourceUrl, initialTitle) { mutableStateOf(initialTitle) }
     var fallbackMessage by remember(sourceUrl, shouldUseExternalResolver) { mutableStateOf<String?>(null) }

@@ -13,6 +13,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,6 +35,8 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,16 +62,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -75,20 +86,358 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import io.pawviewer.app.data.model.LinkHostType
+import io.pawviewer.app.data.model.PostVideoCandidate
+import io.pawviewer.app.data.model.VideoSourceKind
+import io.pawviewer.app.data.network.ExternalVideoResolver
 import io.pawviewer.app.data.network.MediaFireResolver
 import io.pawviewer.app.data.network.MediaResolveResult
 import io.pawviewer.app.data.network.PawchiveClient
-import io.pawviewer.app.ui.theme.Charcoal
-import io.pawviewer.app.ui.theme.CharcoalElevated
-import io.pawviewer.app.ui.theme.Linen
-import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextMutedOnCharcoal
+import io.pawviewer.app.ui.theme.PawColors
 import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 
-private val NON_VIDEO_EXTENSIONS = setOf(
-    "jpg", "jpeg", "png", "webp", "gif", "bmp",
-    "zip", "rar", "7z", "tar", "gz", "pdf", "psd", "clip", "txt"
-)
+private val externalStreamClient: OkHttpClient by lazy {
+    OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+}
+
+private fun buildMediaItem(url: String): MediaItem {
+    val path = url.substringBefore('?').substringBefore('#').lowercase()
+    val builder = MediaItem.Builder().setUri(url)
+    if (path.endsWith(".m3u8")) {
+        builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+    }
+    return builder.build()
+}
+
+private fun buildRequestHeaders(
+    hostType: LinkHostType,
+    isNative: Boolean,
+    explicitHeaders: Map<String, String>,
+): Pair<String, Map<String, String>> {
+    if (isNative) {
+        val ua = explicitHeaders.entries
+            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+            ?.value ?: PawchiveClient.MOBILE_USER_AGENT
+        val rest = explicitHeaders.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+        return ua to rest
+    }
+
+    val ua = explicitHeaders.entries
+        .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+        ?.value ?: MediaFireResolver.DESKTOP_USER_AGENT
+
+    val defaultReferer = when (hostType) {
+        LinkHostType.MEDIAFIRE -> "https://www.mediafire.com/"
+        LinkHostType.DRIVE -> "https://drive.google.com/"
+        LinkHostType.PIXELDRAIN -> "https://pixeldrain.com/"
+        else -> null
+    }
+
+    val filtered = explicitHeaders.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+    val finalHeaders = if (defaultReferer != null && filtered.keys.none { it.equals("Referer", ignoreCase = true) }) {
+        filtered + ("Referer" to defaultReferer)
+    } else {
+        filtered
+    }
+    return ua to finalHeaders
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun InlinePostVideoPlayer(
+    candidate: PostVideoCandidate,
+    hasMultipleReady: Boolean,
+    autoPlay: Boolean,
+    okHttpClient: OkHttpClient,
+    onPlaybackError: (candidateId: String, reason: String?) -> Unit,
+    onPrevVideo: () -> Unit,
+    onNextVideo: () -> Unit,
+    onOpenWeb: (url: String, title: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val streamUrl = candidate.resolvedUrl ?: return
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestOnError by rememberUpdatedState(onPlaybackError)
+
+    var isBuffering by remember(candidate.id, streamUrl) { mutableStateOf(true) }
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
+    var speedMenuOpen by remember { mutableStateOf(false) }
+    var isFullscreen by remember { mutableStateOf(false) }
+
+    val exoPlayer = remember(candidate.id, streamUrl) {
+        val isNative = candidate.kind == VideoSourceKind.NATIVE_VIDEO
+        val client = if (isNative) {
+            okHttpClient.newBuilder()
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .build()
+        } else {
+            externalStreamClient
+        }
+        val (userAgent, extraHeaders) = buildRequestHeaders(
+            hostType = candidate.hostType,
+            isNative = isNative,
+            explicitHeaders = candidate.headers,
+        )
+        val dataSourceFactory = OkHttpDataSource.Factory(client)
+            .setUserAgent(userAgent)
+            .apply {
+                if (extraHeaders.isNotEmpty()) {
+                    setDefaultRequestProperties(extraHeaders)
+                }
+            }
+
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .build()
+            .apply {
+                setMediaItem(buildMediaItem(streamUrl))
+                setPlaybackSpeed(playbackSpeed)
+                playWhenReady = autoPlay
+                prepare()
+            }
+    }
+
+    DisposableEffect(exoPlayer, candidate.id) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                isBuffering = playbackState == Player.STATE_BUFFERING
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                isBuffering = false
+                latestOnError(candidate.id, "Error de reproducción (${error.errorCodeName})")
+            }
+        }
+        exoPlayer.addListener(listener)
+        onDispose {
+            exoPlayer.removeListener(listener)
+            exoPlayer.release()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, exoPlayer) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                exoPlayer.pause()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Surface(
+        color = PawColors.card,
+        shape = RoundedCornerShape(18.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                    .background(PawColors.playerBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!isFullscreen) {
+                    AndroidView(
+                        factory = { ctx ->
+                            PlayerView(ctx).apply {
+                                layoutParams = FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                )
+                                keepScreenOn = true
+                                useController = true
+                                player = exoPlayer
+                            }
+                        },
+                        update = { view ->
+                            if (view.player !== exoPlayer) {
+                                view.player = exoPlayer
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                if (isBuffering && !isFullscreen) {
+                    CircularProgressIndicator(
+                        color = PawColors.accent,
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = candidate.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = PawColors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = candidate.hostType.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PawColors.accentText,
+                        maxLines = 1,
+                    )
+                }
+
+                if (hasMultipleReady) {
+                    IconButton(onClick = onPrevVideo, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Filled.SkipPrevious,
+                            contentDescription = "Anterior",
+                            tint = PawColors.textPrimary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(onClick = onNextVideo, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Filled.SkipNext,
+                            contentDescription = "Siguiente",
+                            tint = PawColors.textPrimary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+
+                Box {
+                    IconButton(onClick = { speedMenuOpen = true }, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Filled.Speed,
+                            contentDescription = "Velocidad",
+                            tint = PawColors.textPrimary,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = speedMenuOpen,
+                        onDismissRequest = { speedMenuOpen = false },
+                    ) {
+                        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
+                            DropdownMenuItem(
+                                text = { Text("${speed}x" + if (playbackSpeed == speed) " ✓" else "") },
+                                onClick = {
+                                    playbackSpeed = speed
+                                    exoPlayer.setPlaybackSpeed(speed)
+                                    speedMenuOpen = false
+                                },
+                            )
+                        }
+                    }
+                }
+
+                IconButton(
+                    onClick = { onOpenWeb(candidate.originalUrl, candidate.label) },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.OpenInBrowser,
+                        contentDescription = "Abrir en web",
+                        tint = PawColors.textMuted,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+
+                IconButton(onClick = { isFullscreen = true }, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Filled.Fullscreen,
+                        contentDescription = "Pantalla completa",
+                        tint = PawColors.accentText,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    if (isFullscreen) {
+        Dialog(
+            onDismissRequest = { isFullscreen = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            BackHandler { isFullscreen = false }
+
+            DisposableEffect(Unit) {
+                val window = activity?.window
+                if (activity != null && window != null) {
+                    val controller = WindowCompat.getInsetsController(window, window.decorView)
+                    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
+                }
+                onDispose {
+                    if (activity != null && window != null) {
+                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                        WindowCompat.getInsetsController(window, window.decorView)
+                            .show(WindowInsetsCompat.Type.systemBars())
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
+            ) {
+                AndroidView(
+                    factory = { ctx ->
+                        PlayerView(ctx).apply {
+                            layoutParams = FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
+                            keepScreenOn = true
+                            useController = true
+                            player = exoPlayer
+                        }
+                    },
+                    update = { view ->
+                        if (view.player !== exoPlayer) {
+                            view.player = exoPlayer
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                IconButton(
+                    onClick = { isFullscreen = false },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(16.dp)
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50)),
+                ) {
+                    Icon(
+                        Icons.Filled.FullscreenExit,
+                        contentDescription = "Salir de pantalla completa",
+                        tint = Color.White,
+                    )
+                }
+            }
+        }
+    }
+}
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -103,38 +452,54 @@ fun VideoPlayerScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    var isResolving by remember(sourceUrl, resolveMediaFire) { mutableStateOf(resolveMediaFire) }
-    var resolvedStreamUrl by remember(sourceUrl, resolveMediaFire) {
-        mutableStateOf(if (resolveMediaFire) null else sourceUrl)
+    val inferredHost = remember(sourceUrl, resolveMediaFire) {
+        if (resolveMediaFire) LinkHostType.MEDIAFIRE
+        else ExternalVideoResolver.inferHostType(sourceUrl)
+    }
+    val shouldResolve = remember(sourceUrl, resolveMediaFire, inferredHost) {
+        resolveMediaFire ||
+            (inferredHost == LinkHostType.DRIVE && sourceUrl.contains("/file/d/", ignoreCase = true)) ||
+            (inferredHost == LinkHostType.PIXELDRAIN && sourceUrl.contains("/u/", ignoreCase = true))
+    }
+
+    var isResolving by remember(sourceUrl, shouldResolve) { mutableStateOf(shouldResolve) }
+    var resolvedStreamUrl by remember(sourceUrl, shouldResolve) {
+        mutableStateOf(if (shouldResolve) null else sourceUrl)
+    }
+    var resolvedHeaders by remember(sourceUrl, shouldResolve) {
+        mutableStateOf>(emptyMap())
     }
     var displayTitle by remember(sourceUrl, initialTitle) { mutableStateOf(initialTitle) }
-    var fallbackMessage by remember(sourceUrl, resolveMediaFire) { mutableStateOf<String?>(null) }
-    var playerError by remember(sourceUrl, resolveMediaFire) { mutableStateOf<String?>(null) }
-    var webViewFallbackUrl by remember(sourceUrl, resolveMediaFire) { mutableStateOf<String?>(null) }
-    var pendingFallbackReason by remember(sourceUrl, resolveMediaFire) { mutableStateOf<String?>(null) }
-    var attemptCounter by remember(sourceUrl, resolveMediaFire) { mutableIntStateOf(0) }
+    var fallbackMessage by remember(sourceUrl, shouldResolve) { mutableStateOf<String?>(null) }
+    var playerError by remember(sourceUrl, shouldResolve) { mutableStateOf<String?>(null) }
+    var webViewFallbackUrl by remember(sourceUrl, shouldResolve) { mutableStateOf<String?>(null) }
+    var pendingFallbackReason by remember(sourceUrl, shouldResolve) { mutableStateOf<String?>(null) }
+    var attemptCounter by remember(sourceUrl, shouldResolve) { mutableIntStateOf(0) }
     var isFullscreen by remember { mutableStateOf(false) }
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var speedMenuOpen by remember { mutableStateOf(false) }
 
-    LaunchedEffect(sourceUrl, resolveMediaFire, attemptCounter) {
+    LaunchedEffect(sourceUrl, shouldResolve, attemptCounter) {
         fallbackMessage = null
         playerError = null
         webViewFallbackUrl = null
         pendingFallbackReason = null
+        resolvedHeaders = emptyMap()
 
-        if (!resolveMediaFire) {
+        if (!shouldResolve) {
             isResolving = false
             resolvedStreamUrl = sourceUrl
             return@LaunchedEffect
         }
 
         isResolving = true
-        when (val res = MediaFireResolver.resolve(okHttpClient, sourceUrl)) {
+        when (val res = ExternalVideoResolver.resolve(sourceUrl, inferredHost)) {
             is MediaResolveResult.DirectStream -> {
                 displayTitle = res.title
                 resolvedStreamUrl = res.streamUrl
+                resolvedHeaders = res.headers
                 webViewFallbackUrl = null
                 isResolving = false
             }
@@ -148,48 +513,55 @@ fun VideoPlayerScreen(
             }
 
             is MediaResolveResult.NeedsWebView -> {
-                if (res.reason.contains("contraseña", ignoreCase = true)) {
-                    fallbackMessage = res.reason
-                    resolvedStreamUrl = null
-                    webViewFallbackUrl = null
-                    isResolving = false
-                } else {
+                if (inferredHost == LinkHostType.MEDIAFIRE && !res.reason.contains("contraseña", ignoreCase = true)) {
                     pendingFallbackReason = res.reason
                     resolvedStreamUrl = null
                     webViewFallbackUrl = res.originalUrl
                     isResolving = true
+                } else {
+                    fallbackMessage = res.reason
+                    resolvedStreamUrl = null
+                    webViewFallbackUrl = null
+                    isResolving = false
                 }
             }
         }
     }
 
-    val streamClient = remember(okHttpClient) {
-        okHttpClient.newBuilder()
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .build()
-    }
+    val isExternalHost = inferredHost != LinkHostType.OTHER &&
+        (inferredHost == LinkHostType.MEDIAFIRE ||
+            inferredHost == LinkHostType.DRIVE ||
+            inferredHost == LinkHostType.PIXELDRAIN ||
+            inferredHost == LinkHostType.CATBOX)
 
-    val exoPlayer = remember(resolvedStreamUrl, resolveMediaFire) {
+    val exoPlayer = remember(resolvedStreamUrl, isExternalHost, resolvedHeaders) {
         val url = resolvedStreamUrl ?: return@remember null
-        val dataSourceFactory = OkHttpDataSource.Factory(streamClient)
-            .setUserAgent(
-                if (resolveMediaFire) MediaFireResolver.DESKTOP_USER_AGENT
-                else PawchiveClient.MOBILE_USER_AGENT
-            )
+        val client = if (isExternalHost) {
+            externalStreamClient
+        } else {
+            okHttpClient.newBuilder()
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .build()
+        }
+        val (userAgent, extraHeaders) = buildRequestHeaders(
+            hostType = inferredHost,
+            isNative = !isExternalHost,
+            explicitHeaders = resolvedHeaders,
+        )
+        val dataSourceFactory = OkHttpDataSource.Factory(client)
+            .setUserAgent(userAgent)
             .apply {
-                if (resolveMediaFire) {
-                    setDefaultRequestProperties(
-                        mapOf("Referer" to "https://www.mediafire.com/")
-                    )
+                if (extraHeaders.isNotEmpty()) {
+                    setDefaultRequestProperties(extraHeaders)
                 }
             }
-        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
         ExoPlayer.Builder(context)
-            .setMediaSourceFactory(mediaSourceFactory)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .build()
             .apply {
-                setMediaItem(MediaItem.fromUri(url))
+                setMediaItem(buildMediaItem(url))
+                setPlaybackSpeed(playbackSpeed)
                 playWhenReady = autoPlay
                 prepare()
             }
@@ -206,6 +578,16 @@ fun VideoPlayerScreen(
             exoPlayer?.removeListener(listener)
             exoPlayer?.release()
         }
+    }
+
+    DisposableEffect(lifecycleOwner, exoPlayer) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                exoPlayer?.pause()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     DisposableEffect(isFullscreen) {
@@ -237,17 +619,21 @@ fun VideoPlayerScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Charcoal.copy(alpha = 0.92f))
+                .background(PawColors.surface.copy(alpha = 0.96f))
                 .padding(horizontal = 6.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Linen)
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Volver",
+                    tint = PawColors.textPrimary,
+                )
             }
             Text(
                 text = displayTitle,
                 style = MaterialTheme.typography.titleSmall,
-                color = Linen,
+                color = PawColors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -255,7 +641,11 @@ fun VideoPlayerScreen(
             if (exoPlayer != null) {
                 Box {
                     IconButton(onClick = { speedMenuOpen = true }) {
-                        Icon(Icons.Filled.Speed, contentDescription = "Velocidad", tint = Linen)
+                        Icon(
+                            Icons.Filled.Speed,
+                            contentDescription = "Velocidad",
+                            tint = PawColors.textPrimary,
+                        )
                     }
                     DropdownMenu(expanded = speedMenuOpen, onDismissRequest = { speedMenuOpen = false }) {
                         listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
@@ -275,18 +665,23 @@ fun VideoPlayerScreen(
                 Icon(
                     if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                     contentDescription = "Pantalla completa",
-                    tint = Linen,
+                    tint = PawColors.textPrimary,
                 )
             }
             IconButton(onClick = { onOpenInWebView(sourceUrl, displayTitle) }) {
-                Icon(Icons.Filled.OpenInBrowser, contentDescription = "Visor web", tint = Terracotta)
+                Icon(
+                    Icons.Filled.OpenInBrowser,
+                    contentDescription = "Visor web",
+                    tint = PawColors.accentText,
+                )
             }
         }
 
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .background(PawColors.playerBg),
             contentAlignment = Alignment.Center,
         ) {
             val activeFallbackUrl = webViewFallbackUrl
@@ -300,7 +695,7 @@ fun VideoPlayerScreen(
                             val lastSegment = Uri.parse(extractedUrl).lastPathSegment.orEmpty()
                             val fileName = Uri.decode(lastSegment).takeIf { it.isNotBlank() }
                             val ext = fileName?.substringAfterLast('.', "")?.lowercase().orEmpty()
-                            if (ext in NON_VIDEO_EXTENSIONS) {
+                            if (ext in MediaFireResolver.NON_VIDEO_EXT) {
                                 displayTitle = fileName ?: displayTitle
                                 fallbackMessage = "Este enlace es un archivo .$ext, no un video."
                                 resolvedStreamUrl = null
@@ -308,6 +703,7 @@ fun VideoPlayerScreen(
                                 if (!fileName.isNullOrBlank()) {
                                     displayTitle = fileName
                                 }
+                                resolvedHeaders = MediaFireResolver.MEDIAFIRE_HEADERS
                                 resolvedStreamUrl = extractedUrl
                             }
                             isResolving = false
@@ -330,14 +726,14 @@ fun VideoPlayerScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        CircularProgressIndicator(color = Terracotta, trackColor = CharcoalElevated)
+                        CircularProgressIndicator(color = PawColors.accent, trackColor = PawColors.elevated)
                         Text(
                             text = if (webViewFallbackUrl != null) {
                                 "Extrayendo enlace de MediaFire (modo web)…"
                             } else {
-                                "Extrayendo enlace directo de MediaFire…"
+                                "Extrayendo enlace directo de ${inferredHost.label}…"
                             },
-                            color = Linen,
+                            color = Color.White.copy(alpha = 0.9f),
                         )
                     }
                 }
@@ -345,7 +741,7 @@ fun VideoPlayerScreen(
                 fallbackMessage != null || playerError != null -> {
                     val msg = fallbackMessage ?: playerError.orEmpty()
                     Surface(
-                        color = Charcoal,
+                        color = PawColors.card,
                         shape = RoundedCornerShape(22.dp),
                         modifier = Modifier.padding(24.dp),
                     ) {
@@ -354,7 +750,7 @@ fun VideoPlayerScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text(msg, style = MaterialTheme.typography.bodyMedium, color = Linen)
+                            Text(msg, style = MaterialTheme.typography.bodyMedium, color = PawColors.textPrimary)
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -364,8 +760,8 @@ fun VideoPlayerScreen(
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Terracotta,
-                                        contentColor = Linen,
+                                        containerColor = PawColors.accent,
+                                        contentColor = PawColors.onAccent,
                                     ),
                                 ) {
                                     Icon(Icons.Filled.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -377,8 +773,8 @@ fun VideoPlayerScreen(
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = CharcoalElevated,
-                                        contentColor = Linen,
+                                        containerColor = PawColors.elevated,
+                                        contentColor = PawColors.textPrimary,
                                     ),
                                 ) {
                                     Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -394,8 +790,8 @@ fun VideoPlayerScreen(
                                 },
                                 shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = CharcoalElevated,
-                                    contentColor = TextMutedOnCharcoal,
+                                    containerColor = PawColors.elevated,
+                                    contentColor = PawColors.textMuted,
                                 ),
                             ) {
                                 Text("Abrir en navegador externo", maxLines = 1, softWrap = false)

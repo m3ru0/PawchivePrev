@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,11 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.pawviewer.app.data.network.PawchiveClient
-import io.pawviewer.app.ui.theme.Charcoal
-import io.pawviewer.app.ui.theme.Linen
-import io.pawviewer.app.ui.theme.LinenCard
-import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextMutedOnLinen
+import io.pawviewer.app.ui.theme.PawColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
@@ -102,15 +99,18 @@ fun WebViewScreen(
         }
     }
 
+    val loginBarBg = if (PawColors.isDark) PawColors.surface else Color(0xFF28282A)
+    val loginBarFg = if (PawColors.isDark) PawColors.textPrimary else Color(0xFFF4EDDE)
+
     Scaffold(
-        containerColor = Linen,
+        containerColor = PawColors.background,
         topBar = {
             if (customVideoView == null) {
                 TopAppBar(
                     title = {
                         Column {
                             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                            Text(currentUrl, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = TextMutedOnLinen)
+                            Text(currentUrl, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = PawColors.textMuted)
                         }
                     },
                     navigationIcon = {
@@ -131,10 +131,10 @@ fun WebViewScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Linen,
-                        titleContentColor = Charcoal,
-                        navigationIconContentColor = Charcoal,
-                        actionIconContentColor = Charcoal,
+                        containerColor = PawColors.background,
+                        titleContentColor = PawColors.textPrimary,
+                        navigationIconContentColor = PawColors.textPrimary,
+                        actionIconContentColor = PawColors.textPrimary,
                     ),
                 )
             }
@@ -144,7 +144,8 @@ fun WebViewScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Charcoal)
+                        .background(loginBarBg)
+                        .navigationBarsPadding()
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -152,7 +153,7 @@ fun WebViewScreen(
                     Text(
                         "Inicia sesión y luego pulsa Listo",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Linen,
+                        color = loginBarFg,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
@@ -161,7 +162,10 @@ fun WebViewScreen(
                             runCatching { CookieManager.getInstance().flush() }
                             onLoginDone()
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PawColors.accent,
+                            contentColor = PawColors.onAccent,
+                        ),
                         shape = RoundedCornerShape(50),
                     ) {
                         Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -230,6 +234,11 @@ fun WebViewScreen(
                                     reqHost.contains("mediafire.com") ||
                                     reqHost.contains("mega.nz") ||
                                     reqHost.contains("mega.co.nz") ||
+                                    reqHost.contains("drive.google.com") ||
+                                    reqHost.contains("drive.usercontent.google.com") ||
+                                    reqHost.contains("pixeldrain.com") ||
+                                    reqHost.contains("catbox.moe") ||
+                                    reqHost.contains("gofile.io") ||
                                     reqHost.contains("cloudflare") ||
                                     reqHost.contains("hcaptcha") ||
                                     reqHost.contains("recaptcha") ||
@@ -272,8 +281,8 @@ fun WebViewScreen(
             if (isLoading && progress in 1..99 && customVideoView == null) {
                 LinearProgressIndicator(
                     progress = { progress / 100f },
-                    color = Terracotta,
-                    trackColor = LinenCard,
+                    color = PawColors.accent,
+                    trackColor = PawColors.card,
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.TopCenter),

@@ -1,5 +1,6 @@
 package io.pawviewer.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,14 +51,7 @@ import io.pawviewer.app.data.model.CreatorSummary
 import io.pawviewer.app.data.model.PostSummary
 import io.pawviewer.app.data.model.resolveMediaPath
 import io.pawviewer.app.data.prefs.UserSettings
-import io.pawviewer.app.ui.theme.Charcoal
-import io.pawviewer.app.ui.theme.Linen
-import io.pawviewer.app.ui.theme.LinenCard
-import io.pawviewer.app.ui.theme.LinenElevated
-import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TerracottaDark
-import io.pawviewer.app.ui.theme.TextMutedOnLinen
-import io.pawviewer.app.ui.theme.TextOnLinen
+import io.pawviewer.app.ui.theme.PawColors
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -74,10 +68,13 @@ fun formatEpochDate(ms: Long): String {
 
 @Composable
 fun ServiceBadge(label: String, modifier: Modifier = Modifier) {
-    val bg = when {
-        label.contains("Fanbox", ignoreCase = true) -> Charcoal
-        label.contains("Patreon", ignoreCase = true) -> Terracotta
-        else -> TerracottaDark
+    val (bg, fg) = when {
+        label.contains("Fanbox", ignoreCase = true) -> {
+            if (PawColors.isDark) Color(0xFF3A3A40) to PawColors.textPrimary
+            else PawColors.pillActive to PawColors.onPillActive
+        }
+        label.contains("Patreon", ignoreCase = true) -> PawColors.accent to PawColors.onAccent
+        else -> PawColors.accentDark to PawColors.onAccent
     }
     Surface(
         modifier = modifier,
@@ -87,7 +84,7 @@ fun ServiceBadge(label: String, modifier: Modifier = Modifier) {
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = Linen,
+            color = fg,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             maxLines = 1,
         )
@@ -98,8 +95,8 @@ fun ServiceBadge(label: String, modifier: Modifier = Modifier) {
 fun MediaPill(
     icon: ImageVector,
     text: String,
-    containerColor: Color = LinenElevated,
-    contentColor: Color = Charcoal,
+    containerColor: Color = PawColors.elevated,
+    contentColor: Color = PawColors.textPrimary,
 ) {
     Surface(
         color = containerColor,
@@ -130,8 +127,9 @@ fun CreatorGridCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        color = LinenCard,
+        color = PawColors.card,
         shape = RoundedCornerShape(20.dp),
+        border = if (PawColors.isDark) BorderStroke(1.dp, PawColors.stroke) else null,
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
             Box(
@@ -139,7 +137,7 @@ fun CreatorGridCard(
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(LinenElevated),
+                    .background(PawColors.elevated),
             ) {
                 AsyncImage(
                     model = iconUrl,
@@ -154,7 +152,7 @@ fun CreatorGridCard(
                         .padding(6.dp),
                 )
                 Surface(
-                    color = if (isFavorite) Terracotta else Linen.copy(alpha = 0.90f),
+                    color = if (isFavorite) PawColors.accent else PawColors.surface.copy(alpha = 0.90f),
                     shape = CircleShape,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -166,7 +164,7 @@ fun CreatorGridCard(
                         Icon(
                             imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                             contentDescription = "Favorito",
-                            tint = if (isFavorite) Linen else Charcoal,
+                            tint = if (isFavorite) PawColors.onAccent else PawColors.textPrimary,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -176,7 +174,7 @@ fun CreatorGridCard(
                 Text(
                     text = creator.name,
                     style = MaterialTheme.typography.titleSmall,
-                    color = TextOnLinen,
+                    color = PawColors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -190,7 +188,7 @@ fun CreatorGridCard(
                             if (updated.isNotEmpty()) append(updated)
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextMutedOnLinen,
+                        color = PawColors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -214,8 +212,9 @@ fun PostListCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        color = LinenCard,
+        color = PawColors.card,
         shape = RoundedCornerShape(20.dp),
+        border = if (PawColors.isDark) BorderStroke(1.dp, PawColors.stroke) else null,
     ) {
         Row(
             modifier = Modifier
@@ -227,7 +226,7 @@ fun PostListCard(
                 modifier = Modifier
                     .size(width = 88.dp, height = 104.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(LinenElevated),
+                    .background(PawColors.elevated),
             ) {
                 AsyncImage(
                     model = thumbUrl,
@@ -237,7 +236,7 @@ fun PostListCard(
                 )
                 if (post.videoCount > 0) {
                     Surface(
-                        color = Terracotta,
+                        color = PawColors.accent,
                         shape = CircleShape,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
@@ -248,7 +247,7 @@ fun PostListCard(
                             Icon(
                                 imageVector = Icons.Filled.PlayArrow,
                                 contentDescription = "Tiene video",
-                                tint = Linen,
+                                tint = PawColors.onAccent,
                                 modifier = Modifier.size(14.dp),
                             )
                         }
@@ -265,14 +264,14 @@ fun PostListCard(
                     ServiceBadge(label = post.serviceLabel)
                     val dateStr = formatEpochDate(post.dateMs)
                     if (dateStr.isNotEmpty()) {
-                        Text(dateStr, style = MaterialTheme.typography.labelSmall, color = TextMutedOnLinen)
+                        Text(dateStr, style = MaterialTheme.typography.labelSmall, color = PawColors.textMuted)
                     }
                 }
                 Spacer(Modifier.height(5.dp))
                 Text(
                     text = post.title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = TextOnLinen,
+                    color = PawColors.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -281,7 +280,7 @@ fun PostListCard(
                         text = post.creatorName,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = Terracotta,
+                        color = PawColors.accentText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -291,7 +290,7 @@ fun PostListCard(
                     Text(
                         text = post.previewText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextMutedOnLinen,
+                        color = PawColors.textMuted,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -307,10 +306,10 @@ fun PostListCard(
                             MediaPill(Icons.Filled.Image, "${post.imageCount}")
                         }
                         if (post.videoCount > 0) {
-                            MediaPill(Icons.Filled.PlayArrow, "${post.videoCount}", Terracotta, Linen)
+                            MediaPill(Icons.Filled.PlayArrow, "${post.videoCount}", PawColors.accent, PawColors.onAccent)
                         }
                         if (post.linkCount > 0) {
-                            MediaPill(Icons.Filled.Link, "${post.linkCount}", Charcoal, Linen)
+                            MediaPill(Icons.Filled.Link, "${post.linkCount}", PawColors.pillActive, PawColors.onPillActive)
                         }
                         if (post.zipCount > 0) {
                             MediaPill(Icons.Filled.FolderZip, "${post.zipCount}")
@@ -323,7 +322,7 @@ fun PostListCard(
                         Icon(
                             imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                             contentDescription = "Favorito",
-                            tint = if (isFavorite) Terracotta else TextMutedOnLinen,
+                            tint = if (isFavorite) PawColors.accent else PawColors.textMuted,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -337,8 +336,8 @@ fun PostListCard(
 fun LoadingStateView(message: String = "Cargando…", modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            CircularProgressIndicator(color = Terracotta, trackColor = LinenElevated)
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = TextMutedOnLinen)
+            CircularProgressIndicator(color = PawColors.accent, trackColor = PawColors.elevated)
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = PawColors.textMuted)
         }
     }
 }
@@ -352,26 +351,30 @@ fun ErrorStateView(message: String, onRetry: (() -> Unit)? = null, modifier: Mod
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            color = LinenCard,
+            color = PawColors.card,
             shape = RoundedCornerShape(22.dp),
+            border = if (PawColors.isDark) BorderStroke(1.dp, PawColors.stroke) else null,
         ) {
             Column(
                 modifier = Modifier.padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Filled.BrokenImage, contentDescription = null, tint = Terracotta, modifier = Modifier.size(42.dp))
+                Icon(Icons.Filled.BrokenImage, contentDescription = null, tint = PawColors.accentText, modifier = Modifier.size(42.dp))
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextOnLinen,
+                    color = PawColors.textPrimary,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
                 )
                 if (onRetry != null) {
                     Button(
                         onClick = onRetry,
-                        colors = ButtonDefaults.buttonColors(containerColor = Charcoal, contentColor = Linen),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PawColors.pillActive,
+                            contentColor = PawColors.onPillActive,
+                        ),
                         shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
                     ) {
@@ -397,8 +400,8 @@ fun EmptyStateView(title: String, subtitle: String, modifier: Modifier = Modifie
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Charcoal, textAlign = TextAlign.Center)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextMutedOnLinen, textAlign = TextAlign.Center)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = PawColors.textPrimary, textAlign = TextAlign.Center)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = PawColors.textMuted, textAlign = TextAlign.Center)
         }
     }
 }

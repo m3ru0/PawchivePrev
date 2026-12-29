@@ -800,8 +800,8 @@ private fun InlineQueuePlayerCard(
     var resolvedStreamUrl by remember(candidate.id, retryNonce) {
         mutableStateOf(if (candidate.isExternal) null else candidate.originalUrl)
     }
-    var resolvedHeaders by remember(candidate.id, retryNonce) {
-        mutableStateOf>(emptyMap())
+   var resolvedHeaders by remember(candidate.id, retryNonce) {
+        mutableStateOf(emptyMap<String, String>())
     }
     var displayTitle by remember(candidate.id, retryNonce) { mutableStateOf(candidate.title) }
     var hiddenFallbackUrl by remember(candidate.id, retryNonce) { mutableStateOf<String?>(null) }

@@ -271,6 +271,7 @@ fun PawViewerRoot(app: PawViewerApp) {
                 )
                 PostDetailScreen(
                     viewModel = vm,
+                    okHttpClient = app.client.okHttpClient,
                     onBack = { navController.popBackStack() },
                     onOpenCreator = openCreator,
                     onPlayVideo = openVideo,

@@ -114,9 +114,10 @@ private enum class PostSectionTab(val label: String) {
 @Composable
 fun PostDetailScreen(
     viewModel: PostDetailViewModel,
+    okHttpClient: OkHttpClient,
     onBack: () -> Unit,
     onOpenCreator: (service: String, userId: String) -> Unit,
-    onPlayVideo: (url: String, title: String, resolveMediaFire: Boolean) -> Unit,
+    onPlayVideo: (url: String, title: String, resolveExternal: Boolean) -> Unit,
     onOpenWeb: (url: String, title: String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()

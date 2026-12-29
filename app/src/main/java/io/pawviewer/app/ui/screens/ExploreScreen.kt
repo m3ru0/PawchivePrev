@@ -81,16 +81,7 @@ import io.pawviewer.app.ui.components.EmptyStateView
 import io.pawviewer.app.ui.components.ErrorStateView
 import io.pawviewer.app.ui.components.LoadingStateView
 import io.pawviewer.app.ui.components.PostListCard
-import io.pawviewer.app.ui.theme.Charcoal
-import io.pawviewer.app.ui.theme.Linen
-import io.pawviewer.app.ui.theme.LinenCard
-import io.pawviewer.app.ui.theme.LinenElevated
-import io.pawviewer.app.ui.theme.LinenStroke
-import io.pawviewer.app.ui.theme.LinenSurface
-import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextMutedOnCharcoal
-import io.pawviewer.app.ui.theme.TextMutedOnLinen
-import io.pawviewer.app.ui.theme.TextOnLinen
+import io.pawviewer.app.ui.theme.PawColors
 import io.pawviewer.app.ui.viewmodel.ExploreViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -142,8 +133,13 @@ fun ExploreScreen(
         }
     }
 
+    val searchBg = if (PawColors.isDark) PawColors.elevated else PawColors.pillActive
+    val searchFg = if (PawColors.isDark) PawColors.textPrimary else PawColors.onPillActive
+    val searchMuted = if (PawColors.isDark) PawColors.textMuted else Color(0xFFC9C0AE)
+    val searchBorder = if (PawColors.isDark) PawColors.stroke else Color.Transparent
+
     Scaffold(
-        containerColor = Linen,
+        containerColor = PawColors.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -152,11 +148,10 @@ fun ExploreScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            // Cabecera estilo editorial (referencia WayFlow)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Linen)
+                    .background(PawColors.background)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Row(
@@ -174,16 +169,16 @@ fun ExploreScreen(
                         Text(
                             text = "PAW",
                             style = MaterialTheme.typography.headlineSmall,
-                            color = Charcoal,
+                            color = PawColors.textPrimary,
                         )
                         Text(
                             text = "VIEWER",
                             style = MaterialTheme.typography.headlineSmall,
-                            color = Terracotta,
+                            color = PawColors.accentText,
                         )
                     }
                     Surface(
-                        color = LinenCard,
+                        color = PawColors.card,
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.clickable { showFilters = true },
                     ) {
@@ -195,24 +190,23 @@ fun ExploreScreen(
                             Icon(
                                 Icons.Filled.FilterList,
                                 contentDescription = "Filtros",
-                                tint = Charcoal,
+                                tint = PawColors.textPrimary,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Text("Filtros", style = MaterialTheme.typography.labelMedium, color = Charcoal)
+                            Text("Filtros", style = MaterialTheme.typography.labelMedium, color = PawColors.textPrimary)
                         }
                     }
                 }
 
                 Spacer(Modifier.height(10.dp))
 
-                // Barra de búsqueda oscura Charcoal en forma de píldora (estilo WayFlow)
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = viewModel::onQueryChange,
                     placeholder = {
                         Text(
                             if (state.filter.mode == SearchMode.CREATORS) "Buscar creador o ID…" else "Buscar en posts…",
-                            color = TextMutedOnCharcoal,
+                            color = searchMuted,
                         )
                     },
                     singleLine = true,
@@ -225,7 +219,7 @@ fun ExploreScreen(
                                         viewModel.submitSearch()
                                     },
                                 ) {
-                                    Icon(Icons.Filled.Close, contentDescription = "Limpiar", tint = TextMutedOnCharcoal)
+                                    Icon(Icons.Filled.Close, contentDescription = "Limpiar", tint = searchMuted)
                                 }
                             }
                             IconButton(
@@ -234,7 +228,7 @@ fun ExploreScreen(
                                     viewModel.submitSearch()
                                 },
                             ) {
-                                Icon(Icons.Filled.Search, contentDescription = "Buscar", tint = Linen)
+                                Icon(Icons.Filled.Search, contentDescription = "Buscar", tint = searchFg)
                             }
                         }
                     },
@@ -245,20 +239,19 @@ fun ExploreScreen(
                     }),
                     shape = RoundedCornerShape(50),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedContainerColor = Charcoal,
-                        unfocusedContainerColor = Charcoal,
-                        focusedTextColor = Linen,
-                        unfocusedTextColor = Linen,
-                        cursorColor = Linen,
+                        focusedBorderColor = searchBorder,
+                        unfocusedBorderColor = searchBorder,
+                        focusedContainerColor = searchBg,
+                        unfocusedContainerColor = searchBg,
+                        focusedTextColor = searchFg,
+                        unfocusedTextColor = searchFg,
+                        cursorColor = searchFg,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 Spacer(Modifier.height(10.dp))
 
-                // Toggle de modo en píldoras
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -266,7 +259,7 @@ fun ExploreScreen(
                     SearchMode.entries.forEach { mode ->
                         val selected = state.filter.mode == mode
                         Surface(
-                            color = if (selected) Charcoal else LinenCard,
+                            color = if (selected) PawColors.pillActive else PawColors.card,
                             shape = RoundedCornerShape(50),
                             modifier = Modifier
                                 .weight(1f)
@@ -279,7 +272,7 @@ fun ExploreScreen(
                                 Text(
                                     text = mode.label.uppercase(),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) Linen else Charcoal,
+                                    color = if (selected) PawColors.onPillActive else PawColors.textPrimary,
                                 )
                             }
                         }
@@ -309,13 +302,16 @@ fun ExploreScreen(
                             ) {
                                 Text(
                                     state.errorMessage.orEmpty(),
-                                    color = TextOnLinen,
+                                    color = PawColors.textPrimary,
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 Button(
                                     onClick = onOpenLogin,
-                                    colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = PawColors.accent,
+                                        contentColor = PawColors.onAccent,
+                                    ),
                                     shape = RoundedCornerShape(50),
                                 ) {
                                     Text("Iniciar sesión en WebView", fontWeight = FontWeight.Bold)
@@ -354,7 +350,7 @@ fun ExploreScreen(
                                                 .padding(16.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            CircularProgressIndicator(color = Terracotta, modifier = Modifier.size(28.dp))
+                                            CircularProgressIndicator(color = PawColors.accent, modifier = Modifier.size(28.dp))
                                         }
                                     }
                                 }
@@ -388,7 +384,7 @@ fun ExploreScreen(
                                                 .padding(16.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            CircularProgressIndicator(color = Terracotta, modifier = Modifier.size(28.dp))
+                                            CircularProgressIndicator(color = PawColors.accent, modifier = Modifier.size(28.dp))
                                         }
                                     }
                                 }
@@ -423,8 +419,8 @@ private fun FilterSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = LinenSurface,
-        contentColor = TextOnLinen,
+        containerColor = PawColors.surface,
+        contentColor = PawColors.textPrimary,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
     ) {
         Column(
@@ -438,14 +434,14 @@ private fun FilterSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("FILTROS", style = MaterialTheme.typography.titleLarge, color = Charcoal)
+                Text("FILTROS", style = MaterialTheme.typography.titleLarge, color = PawColors.textPrimary)
                 TextButton(onClick = { draft = ExploreFilter(mode = draft.mode) }) {
-                    Text("Restablecer", color = Terracotta, fontWeight = FontWeight.Bold)
+                    Text("Restablecer", color = PawColors.accentText, fontWeight = FontWeight.Bold)
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Servicios", style = MaterialTheme.typography.titleSmall, color = Charcoal)
+                Text("Servicios", style = MaterialTheme.typography.titleSmall, color = PawColors.textPrimary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TriStateButton("Patreon", draft.patreon) { draft = draft.copy(patreon = it) }
                     TriStateButton("Pixiv Fanbox", draft.fanbox) { draft = draft.copy(fanbox = it) }
@@ -453,7 +449,7 @@ private fun FilterSheet(
                 Text(
                     "Toca para alternar: Todos → Solo → Excluir",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextMutedOnLinen,
+                    color = PawColors.textMuted,
                 )
             }
 
@@ -464,7 +460,7 @@ private fun FilterSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Ordenar creadores por", style = MaterialTheme.typography.titleSmall, color = Charcoal)
+                        Text("Ordenar creadores por", style = MaterialTheme.typography.titleSmall, color = PawColors.textPrimary)
                         FilterChip(
                             selected = draft.ascending,
                             onClick = { draft = draft.copy(ascending = !draft.ascending) },
@@ -478,17 +474,17 @@ private fun FilterSheet(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                containerColor = LinenElevated,
-                                labelColor = Charcoal,
-                                iconColor = Charcoal,
-                                selectedContainerColor = Charcoal,
-                                selectedLabelColor = Linen,
-                                selectedLeadingIconColor = Linen,
+                                containerColor = PawColors.elevated,
+                                labelColor = PawColors.textPrimary,
+                                iconColor = PawColors.textPrimary,
+                                selectedContainerColor = PawColors.pillActive,
+                                selectedLabelColor = PawColors.onPillActive,
+                                selectedLeadingIconColor = PawColors.onPillActive,
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = draft.ascending,
-                                borderColor = LinenStroke,
+                                borderColor = PawColors.stroke,
                                 selectedBorderColor = Color.Transparent,
                             ),
                         )
@@ -505,15 +501,15 @@ private fun FilterSheet(
                                 label = { Text(opt.label) },
                                 shape = RoundedCornerShape(50),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = LinenElevated,
-                                    labelColor = Charcoal,
-                                    selectedContainerColor = Charcoal,
-                                    selectedLabelColor = Linen,
+                                    containerColor = PawColors.elevated,
+                                    labelColor = PawColors.textPrimary,
+                                    selectedContainerColor = PawColors.pillActive,
+                                    selectedLabelColor = PawColors.onPillActive,
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
                                     selected = isSel,
-                                    borderColor = LinenStroke,
+                                    borderColor = PawColors.stroke,
                                     selectedBorderColor = Color.Transparent,
                                 ),
                             )
@@ -523,7 +519,7 @@ private fun FilterSheet(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Favoritos de cuenta", style = MaterialTheme.typography.titleSmall, color = Charcoal)
+                Text("Favoritos de cuenta", style = MaterialTheme.typography.titleSmall, color = PawColors.textPrimary)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -536,15 +532,15 @@ private fun FilterSheet(
                             label = { Text(favMode.label) },
                             shape = RoundedCornerShape(50),
                             colors = FilterChipDefaults.filterChipColors(
-                                containerColor = LinenElevated,
-                                labelColor = Charcoal,
-                                selectedContainerColor = Terracotta,
-                                selectedLabelColor = Linen,
+                                containerColor = PawColors.elevated,
+                                labelColor = PawColors.textPrimary,
+                                selectedContainerColor = PawColors.accent,
+                                selectedLabelColor = PawColors.onAccent,
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSel,
-                                borderColor = LinenStroke,
+                                borderColor = PawColors.stroke,
                                 selectedBorderColor = Color.Transparent,
                             ),
                         )
@@ -554,7 +550,10 @@ private fun FilterSheet(
 
             Button(
                 onClick = { onApply(draft) },
-                colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PawColors.accent,
+                    contentColor = PawColors.onAccent,
+                ),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -577,10 +576,10 @@ private fun TriStateButton(
         TriStateFilter.INCLUDE -> TriStateFilter.EXCLUDE
         TriStateFilter.EXCLUDE -> TriStateFilter.ANY
     }
-    val bg = when (state) {
-        TriStateFilter.ANY -> LinenElevated
-        TriStateFilter.INCLUDE -> Charcoal
-        TriStateFilter.EXCLUDE -> Terracotta
+    val (bg, fg) = when (state) {
+        TriStateFilter.ANY -> PawColors.elevated to PawColors.textPrimary
+        TriStateFilter.INCLUDE -> PawColors.pillActive to PawColors.onPillActive
+        TriStateFilter.EXCLUDE -> PawColors.accent to PawColors.onAccent
     }
     val badge = when (state) {
         TriStateFilter.ANY -> name
@@ -594,7 +593,7 @@ private fun TriStateButton(
     ) {
         Text(
             text = badge,
-            color = if (state == TriStateFilter.ANY) Charcoal else Linen,
+            color = fg,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
         )

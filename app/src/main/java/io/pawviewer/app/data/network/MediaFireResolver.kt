@@ -8,22 +8,24 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import java.net.URLDecoder
 
 sealed interface MediaResolveResult {
     data class DirectStream(
         val streamUrl: String,
-        val title: String
+        val title: String,
+        val headers: Map<String, String> = emptyMap(),
     ) : MediaResolveResult
 
     data class NotVideoFile(
         val directUrl: String,
         val fileName: String,
-        val reason: String
+        val reason: String,
     ) : MediaResolveResult
 
     data class NeedsWebView(
         val originalUrl: String,
-        val reason: String
+        val reason: String,
     ) : MediaResolveResult
 }
 
@@ -33,6 +35,11 @@ object MediaFireResolver {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
+    val MEDIAFIRE_HEADERS = mapOf(
+        "User-Agent" to DESKTOP_USER_AGENT,
+        "Referer" to "https://www.mediafire.com/",
+    )
+
     private val KEY_PATH_REGEX = Regex(
         """mediafire\.com/(?:file|file_premium|view|download)/([a-zA-Z0-9]+)""",
         RegexOption.IGNORE_CASE
@@ -41,9 +48,13 @@ object MediaFireResolver {
         """https?://download[a-zA-Z0-9-]*\.mediafire\.com/[^\s"'<>\\]+""",
         RegexOption.IGNORE_CASE
     )
-    private val NON_VIDEO_EXT = setOf(
-        "jpg", "jpeg", "png", "webp", "gif", "bmp",
-        "zip", "rar", "7z", "tar", "gz", "pdf", "psd", "clip", "txt"
+    private val CD_UTF8_REGEX = Regex("""filename\*\s*=\s*UTF-8''([^;]+)""", RegexOption.IGNORE_CASE)
+    private val CD_PLAIN_REGEX = Regex("""filename\s*=\s*"?([^";]+)"?""", RegexOption.IGNORE_CASE)
+
+    val NON_VIDEO_EXT = setOf(
+        "jpg", "jpeg", "png", "webp", "gif", "bmp", "svg",
+        "zip", "rar", "7z", "tar", "gz", "pdf", "psd", "clip",
+        "txt", "doc", "docx", "exe", "apk",
     )
 
     suspend fun resolve(client: OkHttpClient, url: String): MediaResolveResult =
@@ -53,7 +64,7 @@ object MediaFireResolver {
             val host = uri.host?.lowercase().orEmpty()
 
             if (isDirectMediaFireHost(host)) {
-                return@withContext classifyDirectUrl(trimmed, uri.lastPathSegment)
+                return@withContext classifyDirectUrl(trimmed, uri.lastPathSegment, MEDIAFIRE_HEADERS)
             }
 
             val targetUrl = normalizeMediaFireUrl(trimmed)
@@ -69,15 +80,26 @@ object MediaFireResolver {
 
             try {
                 client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        return@withContext MediaResolveResult.NeedsWebView(
+                            originalUrl = targetUrl,
+                            reason = "MediaFire respondió HTTP ${response.code}."
+                        )
+                    }
+
                     val finalUrl = response.request.url.toString()
                     val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+                    val isHtml = contentType.startsWith("text/html") ||
+                        contentType.startsWith("application/xhtml")
+                    val isDirectHost = isDirectMediaFireHost(response.request.url.host.lowercase())
 
-                    if (isDirectMediaFireHost(response.request.url.host.lowercase()) ||
+                    if ((isDirectHost && !isHtml) ||
                         contentType.startsWith("video/") ||
                         contentType.startsWith("application/octet-stream")
                     ) {
-                        val name = Uri.parse(finalUrl).lastPathSegment
-                        return@withContext classifyDirectUrl(finalUrl, name)
+                        val name = extractFileNameFromContentDisposition(response.header("Content-Disposition"))
+                            ?: Uri.parse(finalUrl).lastPathSegment
+                        return@withContext classifyDirectUrl(finalUrl, name, MEDIAFIRE_HEADERS)
                     }
 
                     val html = response.body?.string().orEmpty()
@@ -103,7 +125,7 @@ object MediaFireResolver {
 
                     val directUrl = extractDirectUrl(doc, html)
                     if (directUrl != null) {
-                        return@withContext classifyDirectUrl(directUrl, extractedName)
+                        return@withContext classifyDirectUrl(directUrl, extractedName, MEDIAFIRE_HEADERS)
                     }
 
                     MediaResolveResult.NeedsWebView(
@@ -125,6 +147,41 @@ object MediaFireResolver {
             "https://www.mediafire.com/file/$key/file"
         } else {
             url
+        }
+    }
+
+    fun extractFileNameFromContentDisposition(header: String?): String? {
+        if (header.isNullOrBlank()) return null
+        CD_UTF8_REGEX.find(header)?.groupValues?.getOrNull(1)?.let { encoded ->
+            return runCatching { URLDecoder.decode(encoded.trim(), "UTF-8") }.getOrNull()
+                ?.takeIf { it.isNotBlank() }
+        }
+        return CD_PLAIN_REGEX.find(header)?.groupValues?.getOrNull(1)?.trim()
+            ?.takeIf { it.isNotBlank() }
+    }
+
+    fun classifyDirectUrl(
+        directUrl: String,
+        fileName: String?,
+        headers: Map<String, String> = emptyMap(),
+    ): MediaResolveResult {
+        val cleanName = fileName?.takeIf { it.isNotBlank() }
+            ?: Uri.parse(directUrl).lastPathSegment?.takeIf { it.isNotBlank() }
+            ?: "Video"
+        val ext = cleanName.substringAfterLast('.', "").lowercase()
+
+        return if (ext in NON_VIDEO_EXT) {
+            MediaResolveResult.NotVideoFile(
+                directUrl = directUrl,
+                fileName = cleanName,
+                reason = "Este enlace es un archivo .$ext, no un video."
+            )
+        } else {
+            MediaResolveResult.DirectStream(
+                streamUrl = directUrl,
+                title = cleanName,
+                headers = headers,
+            )
         }
     }
 
@@ -167,24 +224,4 @@ object MediaFireResolver {
 
     private fun cleanUrl(url: String): String =
         url.replace("&amp;", "&").trim()
-
-    private fun classifyDirectUrl(directUrl: String, fileName: String?): MediaResolveResult {
-        val cleanName = fileName?.takeIf { it.isNotBlank() }
-            ?: Uri.parse(directUrl).lastPathSegment?.takeIf { it.isNotBlank() }
-            ?: "Video"
-        val ext = cleanName.substringAfterLast('.', "").lowercase()
-
-        return if (ext in NON_VIDEO_EXT) {
-            MediaResolveResult.NotVideoFile(
-                directUrl = directUrl,
-                fileName = cleanName,
-                reason = "Este enlace es un archivo .$ext, no un video."
-            )
-        } else {
-            MediaResolveResult.DirectStream(
-                streamUrl = directUrl,
-                title = cleanName
-            )
-        }
-    }
 }

@@ -2,6 +2,7 @@ package io.pawviewer.app.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,17 +44,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.pawviewer.app.BuildConfig
 import io.pawviewer.app.data.prefs.PostDatePref
 import io.pawviewer.app.data.prefs.ReaderMode
+import io.pawviewer.app.data.prefs.ThemeMode
 import io.pawviewer.app.data.prefs.UserSettings
-import io.pawviewer.app.ui.theme.Charcoal
-import io.pawviewer.app.ui.theme.Linen
-import io.pawviewer.app.ui.theme.LinenCard
-import io.pawviewer.app.ui.theme.LinenElevated
-import io.pawviewer.app.ui.theme.LinenStroke
-import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextMutedOnLinen
-import io.pawviewer.app.ui.theme.TextOnLinen
+import io.pawviewer.app.ui.theme.PawColors
 import io.pawviewer.app.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.launch
 
@@ -102,7 +98,7 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = Linen,
+        containerColor = PawColors.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -114,11 +110,11 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Linen)
+                    .background(PawColors.background)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
-                Text("AJU", style = MaterialTheme.typography.headlineSmall, color = Charcoal)
-                Text("STES", style = MaterialTheme.typography.headlineSmall, color = Terracotta)
+                Text("AJU", style = MaterialTheme.typography.headlineSmall, color = PawColors.textPrimary)
+                Text("STES", style = MaterialTheme.typography.headlineSmall, color = PawColors.accentText)
             }
 
             LazyColumn(
@@ -127,11 +123,41 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item {
+                    SectionCard("Apariencia") {
+                        Text("Tema de la aplicación", style = MaterialTheme.typography.titleSmall, color = PawColors.textPrimary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            ThemeMode.entries.forEach { mode ->
+                                val selected = settings.themeMode == mode
+                                Surface(
+                                    color = if (selected) PawColors.pillActive else PawColors.elevated,
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { viewModel.setThemeMode(mode) },
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(vertical = 9.dp, horizontal = 8.dp),
+                                    ) {
+                                        Text(
+                                            mode.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (selected) PawColors.onPillActive else PawColors.textPrimary,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
                     SectionCard("Dominio base (anticaídas)") {
                         Text(
                             "Si Pawchive cambia de dominio, cámbialo aquí. Tus favoritos guardados usan rutas relativas y no se pierden.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextMutedOnLinen,
+                            color = PawColors.textMuted,
                         )
                         OutlinedTextField(
                             value = baseUrlInput,
@@ -140,28 +166,31 @@ fun SettingsScreen(
                             label = { Text("URL base") },
                             shape = RoundedCornerShape(50),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Charcoal,
-                                unfocusedBorderColor = LinenStroke,
-                                focusedContainerColor = Linen,
-                                unfocusedContainerColor = Linen,
-                                focusedTextColor = Charcoal,
-                                unfocusedTextColor = Charcoal,
-                                focusedLabelColor = Charcoal,
-                                unfocusedLabelColor = TextMutedOnLinen,
-                                cursorColor = Terracotta,
+                                focusedBorderColor = PawColors.pillActive,
+                                unfocusedBorderColor = PawColors.stroke,
+                                focusedContainerColor = PawColors.background,
+                                unfocusedContainerColor = PawColors.background,
+                                focusedTextColor = PawColors.textPrimary,
+                                unfocusedTextColor = PawColors.textPrimary,
+                                focusedLabelColor = PawColors.textPrimary,
+                                unfocusedLabelColor = PawColors.textMuted,
+                                cursorColor = PawColors.accent,
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
                             "Imágenes derivadas: ${settings.imgUrl}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Terracotta,
+                            color = PawColors.accentText,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { viewModel.saveBaseUrl(baseUrlInput) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Charcoal, contentColor = Linen),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PawColors.pillActive,
+                                    contentColor = PawColors.onPillActive,
+                                ),
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
@@ -171,7 +200,7 @@ fun SettingsScreen(
                                 baseUrlInput = UserSettings.DEFAULT_BASE_URL
                                 viewModel.saveBaseUrl(UserSettings.DEFAULT_BASE_URL)
                             }) {
-                                Text("Defecto", color = TextMutedOnLinen, fontWeight = FontWeight.Bold)
+                                Text("Defecto", color = PawColors.textMuted, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -183,7 +212,7 @@ fun SettingsScreen(
                             "Estado: ${if (settings.accountLoggedIn) "Sesión activa" else "No conectado"}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (settings.accountLoggedIn) Terracotta else TextMutedOnLinen,
+                            color = if (settings.accountLoggedIn) PawColors.success else PawColors.textMuted,
                         )
                         ToggleRow(
                             title = "Sincronizar cambios con la cuenta",
@@ -194,7 +223,10 @@ fun SettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = onOpenLogin,
-                                colors = ButtonDefaults.buttonColors(containerColor = Charcoal, contentColor = Linen),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PawColors.pillActive,
+                                    contentColor = PawColors.onPillActive,
+                                ),
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
@@ -203,7 +235,10 @@ fun SettingsScreen(
                             Button(
                                 onClick = viewModel::syncAccountNow,
                                 enabled = !isBusy,
-                                colors = ButtonDefaults.buttonColors(containerColor = Terracotta, contentColor = Linen),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PawColors.accent,
+                                    contentColor = PawColors.onAccent,
+                                ),
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
@@ -212,7 +247,7 @@ fun SettingsScreen(
                         }
                         if (settings.accountLoggedIn) {
                             TextButton(onClick = viewModel::logoutAccount) {
-                                Text("Cerrar sesión (mantiene favoritos locales)", color = TextMutedOnLinen)
+                                Text("Cerrar sesión (mantiene favoritos locales)", color = PawColors.textMuted)
                             }
                         }
                     }
@@ -223,12 +258,15 @@ fun SettingsScreen(
                         Text(
                             "Exporta o importa tus favoritos locales como copia extra de seguridad.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextMutedOnLinen,
+                            color = PawColors.textMuted,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { exportLauncher.launch("pawviewer_favoritos.json") },
-                                colors = ButtonDefaults.buttonColors(containerColor = LinenElevated, contentColor = Charcoal),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PawColors.elevated,
+                                    contentColor = PawColors.textPrimary,
+                                ),
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
@@ -236,7 +274,10 @@ fun SettingsScreen(
                             }
                             Button(
                                 onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                                colors = ButtonDefaults.buttonColors(containerColor = LinenElevated, contentColor = Charcoal),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PawColors.elevated,
+                                    contentColor = PawColors.textPrimary,
+                                ),
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f),
                             ) {
@@ -273,12 +314,12 @@ fun SettingsScreen(
                             onCheckedChange = viewModel::setShowFancards,
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text("Fecha preferida de posts", style = MaterialTheme.typography.titleSmall, color = Charcoal)
+                        Text("Fecha preferida de posts", style = MaterialTheme.typography.titleSmall, color = PawColors.textPrimary)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             PostDatePref.entries.forEach { pref ->
                                 val selected = settings.postDatePref == pref
                                 Surface(
-                                    color = if (selected) Charcoal else LinenElevated,
+                                    color = if (selected) PawColors.pillActive else PawColors.elevated,
                                     shape = RoundedCornerShape(50),
                                     modifier = Modifier
                                         .weight(1f)
@@ -292,7 +333,7 @@ fun SettingsScreen(
                                                 PostDatePref.EDITED -> "Editado"
                                             },
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (selected) Linen else Charcoal,
+                                            color = if (selected) PawColors.onPillActive else PawColors.textPrimary,
                                         )
                                     }
                                 }
@@ -303,12 +344,12 @@ fun SettingsScreen(
 
                 item {
                     SectionCard("Lector y video") {
-                        Text("Modo de galería por defecto", style = MaterialTheme.typography.titleSmall, color = Charcoal)
+                        Text("Modo de galería por defecto", style = MaterialTheme.typography.titleSmall, color = PawColors.textPrimary)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             ReaderMode.entries.forEach { mode ->
                                 val selected = settings.readerMode == mode
                                 Surface(
-                                    color = if (selected) Charcoal else LinenElevated,
+                                    color = if (selected) PawColors.pillActive else PawColors.elevated,
                                     shape = RoundedCornerShape(50),
                                     modifier = Modifier
                                         .weight(1f)
@@ -318,7 +359,7 @@ fun SettingsScreen(
                                         Text(
                                             mode.label,
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = if (selected) Linen else Charcoal,
+                                            color = if (selected) PawColors.onPillActive else PawColors.textPrimary,
                                         )
                                     }
                                 }
@@ -326,18 +367,37 @@ fun SettingsScreen(
                         }
                         ToggleRow(
                             title = "Reproducir videos automáticamente",
-                            subtitle = "Inicia la reproducción al abrir un video o enlace directo de MediaFire.",
+                            subtitle = "Inicia la reproducción automática en videos y enlaces directos (MediaFire, Drive, Pixeldrain, Catbox).",
                             checked = settings.autoPlayVideos,
                             onCheckedChange = viewModel::setAutoPlayVideos,
                         )
                         Button(
                             onClick = viewModel::clearCache,
-                            colors = ButtonDefaults.buttonColors(containerColor = LinenElevated, contentColor = Charcoal),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PawColors.elevated,
+                                contentColor = PawColors.textPrimary,
+                            ),
                             shape = RoundedCornerShape(50),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text("Limpiar caché de red", fontWeight = FontWeight.Bold)
                         }
+                    }
+                }
+
+                item {
+                    SectionCard("Aplicación") {
+                        Text(
+                            "Versión instalada: v${BuildConfig.VERSION_NAME} (compilación ${BuildConfig.VERSION_CODE})",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PawColors.textPrimary,
+                        )
+                        Text(
+                            "Con el keystore fijo configurado en GitHub Actions, cada APK nuevo se instala encima conservando favoritos y ajustes.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PawColors.textMuted,
+                        )
                     }
                 }
             }
@@ -348,8 +408,9 @@ fun SettingsScreen(
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Surface(
-        color = LinenCard,
+        color = PawColors.card,
         shape = RoundedCornerShape(22.dp),
+        border = if (PawColors.isDark) BorderStroke(1.dp, PawColors.stroke) else null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -359,7 +420,7 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
             Text(
                 title.uppercase(),
                 style = MaterialTheme.typography.labelMedium,
-                color = Terracotta,
+                color = PawColors.accentText,
                 fontWeight = FontWeight.ExtraBold,
             )
             content()
@@ -384,18 +445,18 @@ private fun ToggleRow(
                 .weight(1f)
                 .padding(end = 12.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = TextOnLinen)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextMutedOnLinen)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = PawColors.textPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = PawColors.textMuted)
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Linen,
-                checkedTrackColor = Terracotta,
-                uncheckedThumbColor = Charcoal,
-                uncheckedTrackColor = LinenElevated,
-                uncheckedBorderColor = LinenStroke,
+                checkedThumbColor = PawColors.onAccent,
+                checkedTrackColor = PawColors.accent,
+                uncheckedThumbColor = PawColors.textMuted,
+                uncheckedTrackColor = PawColors.elevated,
+                uncheckedBorderColor = PawColors.stroke,
             ),
         )
     }

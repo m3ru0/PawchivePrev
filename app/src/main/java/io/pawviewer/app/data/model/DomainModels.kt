@@ -41,12 +41,39 @@ enum class LinkHostType(val label: String, val canTryExoPlayer: Boolean) {
     DIRECT_VIDEO("VIDEO DIRECTO", true),
     MEDIAFIRE("MEDIAFIRE", true),
     MEGA("MEGA", false),
-    PIXELDRAIN("PIXELDRAIN", false),
+    PIXELDRAIN("PIXELDRAIN", true),
     GOFILE("GOFILE", false),
     CATBOX("CATBOX", true),
-    DRIVE("GOOGLE DRIVE", false),
+    DRIVE("GOOGLE DRIVE", true),
     OTHER("ENLACE", false),
 }
+
+enum class VideoSourceKind {
+    NATIVE_VIDEO,
+    EXTERNAL_LINK,
+}
+
+enum class CandidateStatus {
+    PENDING,
+    RESOLVING,
+    READY,
+    FAILED,
+    NOT_VIDEO,
+    UNSUPPORTED,
+}
+
+data class PostVideoCandidate(
+    val id: String,
+    val kind: VideoSourceKind,
+    val label: String,
+    val hostType: LinkHostType,
+    val originalUrl: String,
+    val resolvedUrl: String? = null,
+    val headers: Map<String, String> = emptyMap(),
+    val extension: String? = null,
+    val status: CandidateStatus = CandidateStatus.PENDING,
+    val statusMessage: String? = null,
+)
 
 data class ExternalLinkItem(
     val url: String,

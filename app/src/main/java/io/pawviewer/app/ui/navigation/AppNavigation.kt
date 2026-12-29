@@ -1,6 +1,7 @@
 package io.pawviewer.app.ui.navigation
 
 import android.util.Base64
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,9 +47,7 @@ import io.pawviewer.app.ui.screens.PostDetailScreen
 import io.pawviewer.app.ui.screens.SettingsScreen
 import io.pawviewer.app.ui.screens.VideoPlayerScreen
 import io.pawviewer.app.ui.screens.WebViewScreen
-import io.pawviewer.app.ui.theme.Charcoal
-import io.pawviewer.app.ui.theme.Linen
-import io.pawviewer.app.ui.theme.Terracotta
+import io.pawviewer.app.ui.theme.PawColors
 import io.pawviewer.app.ui.viewmodel.AppViewModelFactory
 import io.pawviewer.app.ui.viewmodel.CreatorDetailViewModel
 import io.pawviewer.app.ui.viewmodel.ExploreViewModel
@@ -77,6 +76,9 @@ private fun FloatingPawBottomBar(
     currentRoute: String?,
     onSelect: (String) -> Unit,
 ) {
+    val barBg = if (PawColors.isDark) PawColors.card else PawColors.accent
+    val barBorder = if (PawColors.isDark) BorderStroke(1.dp, PawColors.stroke) else null
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -85,9 +87,10 @@ private fun FloatingPawBottomBar(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            color = Terracotta,
+            color = barBg,
             shape = RoundedCornerShape(24.dp),
             shadowElevation = 6.dp,
+            border = barBorder,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -99,8 +102,20 @@ private fun FloatingPawBottomBar(
             ) {
                 MAIN_TABS.forEach { tab ->
                     val selected = currentRoute == tab.route
+                    val circleBg = when {
+                        PawColors.isDark && selected -> PawColors.accent
+                        PawColors.isDark -> PawColors.elevated
+                        selected -> PawColors.pillActive
+                        else -> PawColors.onAccent
+                    }
+                    val iconTint = when {
+                        PawColors.isDark && selected -> PawColors.onAccent
+                        PawColors.isDark -> PawColors.textMuted
+                        selected -> PawColors.onPillActive
+                        else -> PawColors.accent
+                    }
                     Surface(
-                        color = if (selected) Charcoal else Linen,
+                        color = circleBg,
                         shape = CircleShape,
                         modifier = Modifier
                             .size(48.dp)
@@ -111,7 +126,7 @@ private fun FloatingPawBottomBar(
                             Icon(
                                 imageVector = tab.icon,
                                 contentDescription = tab.label,
-                                tint = if (selected) Linen else Terracotta,
+                                tint = iconTint,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -153,7 +168,7 @@ fun PawViewerRoot(app: PawViewerApp) {
     }
 
     Scaffold(
-        containerColor = Linen,
+        containerColor = PawColors.background,
         bottomBar = {
             if (showBottomBar) {
                 FloatingPawBottomBar(

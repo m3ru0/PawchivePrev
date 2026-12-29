@@ -1,9 +1,15 @@
 package io.pawviewer.app.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +48,97 @@ val TextSecondary = TextMutedOnCharcoal
 val MegaBlue = TerracottaDark
 val MediaFireBlue = Terracotta
 
+@Immutable
+data class PawColorPalette(
+    val isDark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val card: Color,
+    val elevated: Color,
+    val stroke: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textMuted: Color,
+    val accent: Color,
+    val accentDark: Color,
+    val accentSoft: Color,
+    val accentText: Color,
+    val onAccent: Color,
+    val pillActive: Color,
+    val onPillActive: Color,
+    val pillInactive: Color,
+    val success: Color,
+    val playerBg: Color,
+)
+
+private val LightPawPalette = PawColorPalette(
+    isDark = false,
+    background = Linen,
+    surface = LinenSurface,
+    card = LinenCard,
+    elevated = LinenElevated,
+    stroke = LinenStroke,
+    textPrimary = Charcoal,
+    textSecondary = Color(0xFF433E38),
+    textMuted = TextMutedOnLinen,
+    accent = Terracotta,
+    accentDark = TerracottaDark,
+    accentSoft = TerracottaSoft,
+    accentText = Terracotta,
+    onAccent = Linen,
+    pillActive = Charcoal,
+    onPillActive = Linen,
+    pillInactive = LinenElevated,
+    success = Color(0xFF2F6F4E),
+    playerBg = Color(0xFF141416),
+)
+
+private val DarkPawPalette = PawColorPalette(
+    isDark = true,
+    background = Color(0xFF161618),
+    surface = Color(0xFF1D1D20),
+    card = Color(0xFF232327),
+    elevated = Color(0xFF2D2D32),
+    stroke = Color(0xFF3A3A40),
+    textPrimary = Color(0xFFF0E9DB),
+    textSecondary = Color(0xFFD8D0C0),
+    textMuted = Color(0xFFB3AA9A),
+    accent = Color(0xFFB5564D),
+    accentDark = Color(0xFF8C3E37),
+    accentSoft = Color(0xFF4C2B27),
+    accentText = Color(0xFFE07F75),
+    onAccent = Color(0xFFF8F1E4),
+    pillActive = Color(0xFFF0E9DB),
+    onPillActive = Color(0xFF1D1D20),
+    pillInactive = Color(0xFF2D2D32),
+    success = Color(0xFF6CC088),
+    playerBg = Color(0xFF0E0E10),
+)
+
+private val LocalPawColors = staticCompositionLocalOf { LightPawPalette }
+
+object PawColors {
+    val isDark: Boolean @Composable @ReadOnlyComposable get() = LocalPawColors.current.isDark
+    val background: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.background
+    val surface: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.surface
+    val card: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.card
+    val elevated: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.elevated
+    val stroke: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.stroke
+    val textPrimary: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.textPrimary
+    val textSecondary: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.textSecondary
+    val textMuted: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.textMuted
+    val accent: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.accent
+    val accentDark: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.accentDark
+    val accentSoft: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.accentSoft
+    val accentText: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.accentText
+    val onAccent: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.onAccent
+    val pillActive: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.pillActive
+    val onPillActive: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.onPillActive
+    val pillInactive: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.pillInactive
+    val success: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.success
+    val playerBg: Color @Composable @ReadOnlyComposable get() = LocalPawColors.current.playerBg
+}
+
 private val PawLightColors = lightColorScheme(
     primary = Charcoal,
     onPrimary = Linen,
@@ -61,6 +158,27 @@ private val PawLightColors = lightColorScheme(
     onSurfaceVariant = TextMutedOnLinen,
     outline = LinenStroke,
     outlineVariant = LinenElevated,
+)
+
+private val PawDarkColors = darkColorScheme(
+    primary = DarkPawPalette.pillActive,
+    onPrimary = DarkPawPalette.onPillActive,
+    primaryContainer = DarkPawPalette.card,
+    onPrimaryContainer = DarkPawPalette.textPrimary,
+    secondary = DarkPawPalette.accent,
+    onSecondary = DarkPawPalette.onAccent,
+    secondaryContainer = DarkPawPalette.accentSoft,
+    onSecondaryContainer = DarkPawPalette.textPrimary,
+    tertiary = DarkPawPalette.accentDark,
+    onTertiary = DarkPawPalette.onAccent,
+    background = DarkPawPalette.background,
+    onBackground = DarkPawPalette.textPrimary,
+    surface = DarkPawPalette.surface,
+    onSurface = DarkPawPalette.textPrimary,
+    surfaceVariant = DarkPawPalette.card,
+    onSurfaceVariant = DarkPawPalette.textMuted,
+    outline = DarkPawPalette.stroke,
+    outlineVariant = DarkPawPalette.elevated,
 )
 
 private val PawTypography = Typography(
@@ -104,10 +222,18 @@ private val PawTypography = Typography(
 )
 
 @Composable
-fun PawViewerTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = PawLightColors,
-        typography = PawTypography,
-        content = content,
-    )
+fun PawViewerTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    val palette = if (darkTheme) DarkPawPalette else LightPawPalette
+    val colorScheme = if (darkTheme) PawDarkColors else PawLightColors
+
+    CompositionLocalProvider(LocalPawColors provides palette) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = PawTypography,
+            content = content,
+        )
+    }
 }

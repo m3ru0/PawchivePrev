@@ -1,5 +1,6 @@
 package io.pawviewer.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,13 +41,7 @@ import coil.compose.AsyncImage
 import io.pawviewer.app.data.model.resolveMediaPath
 import io.pawviewer.app.ui.components.EmptyStateView
 import io.pawviewer.app.ui.components.formatEpochDate
-import io.pawviewer.app.ui.theme.Charcoal
-import io.pawviewer.app.ui.theme.Linen
-import io.pawviewer.app.ui.theme.LinenCard
-import io.pawviewer.app.ui.theme.LinenElevated
-import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextMutedOnLinen
-import io.pawviewer.app.ui.theme.TextOnLinen
+import io.pawviewer.app.ui.theme.PawColors
 import io.pawviewer.app.ui.viewmodel.HistoryViewModel
 
 @Composable
@@ -59,7 +54,7 @@ fun HistoryScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     Scaffold(
-        containerColor = Linen,
+        containerColor = PawColors.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(
@@ -70,25 +65,25 @@ fun HistoryScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Linen)
+                    .background(PawColors.background)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("HIST", style = MaterialTheme.typography.headlineSmall, color = Charcoal)
-                    Text("ORIAL", style = MaterialTheme.typography.headlineSmall, color = Terracotta)
+                    Text("HIST", style = MaterialTheme.typography.headlineSmall, color = PawColors.textPrimary)
+                    Text("ORIAL", style = MaterialTheme.typography.headlineSmall, color = PawColors.accentText)
                 }
                 if (history.isNotEmpty()) {
                     Surface(
-                        color = LinenCard,
+                        color = PawColors.card,
                         shape = CircleShape,
                     ) {
                         IconButton(onClick = viewModel::clearAll, modifier = Modifier.size(38.dp)) {
                             Icon(
                                 Icons.Filled.DeleteSweep,
                                 contentDescription = "Vaciar historial",
-                                tint = Charcoal,
+                                tint = PawColors.textPrimary,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -107,8 +102,9 @@ fun HistoryScreen(
                     items(history, key = { it.key }) { item ->
                         val thumb = resolveMediaPath(item.thumbnailPath, settings.normalizedBaseUrl, settings.imgUrl, settings.iconUrl)
                         Surface(
-                            color = LinenCard,
+                            color = PawColors.card,
                             shape = RoundedCornerShape(18.dp),
+                            border = if (PawColors.isDark) BorderStroke(1.dp, PawColors.stroke) else null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -130,14 +126,14 @@ fun HistoryScreen(
                                     modifier = Modifier
                                         .size(58.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(LinenElevated),
+                                        .background(PawColors.elevated),
                                 )
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         item.title,
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = TextOnLinen,
+                                        color = PawColors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -145,21 +141,21 @@ fun HistoryScreen(
                                         "${if (item.type == "post") "Post" else "Creador"} · ${item.subtitle}",
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Terracotta,
+                                        color = PawColors.accentText,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
                                         formatEpochDate(item.visitedAtMs),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = TextMutedOnLinen,
+                                        color = PawColors.textMuted,
                                     )
                                 }
                                 IconButton(onClick = { viewModel.deleteItem(item.key) }) {
                                     Icon(
                                         Icons.Filled.Delete,
                                         contentDescription = "Quitar",
-                                        tint = TextMutedOnLinen,
+                                        tint = PawColors.textMuted,
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }

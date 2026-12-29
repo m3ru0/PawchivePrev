@@ -33,6 +33,16 @@ enum class ReaderMode(val value: String, val label: String) {
     }
 }
 
+enum class ThemeMode(val value: String, val label: String) {
+    SYSTEM("system", "Sistema"),
+    LIGHT("light", "Claro"),
+    DARK("dark", "Oscuro");
+
+    companion object {
+        fun fromValue(v: String?): ThemeMode = entries.firstOrNull { it.value == v } ?: SYSTEM
+    }
+}
+
 data class UserSettings(
     val baseUrl: String = DEFAULT_BASE_URL,
     val useLowResImg: Boolean = false,
@@ -43,6 +53,7 @@ data class UserSettings(
     val creatorPostPages: Int = 2,
     val readerMode: ReaderMode = ReaderMode.VERTICAL,
     val autoPlayVideos: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val syncMutationsToAccount: Boolean = true,
     val lastSyncEpochMs: Long = 0L,
     val accountLoggedIn: Boolean = false,
@@ -91,6 +102,7 @@ class AppPreferences(private val context: Context) {
         val CREATOR_POST_PAGES = intPreferencesKey("creator_post_pages")
         val READER_MODE = stringPreferencesKey("reader_mode")
         val AUTO_PLAY_VIDEOS = booleanPreferencesKey("auto_play_videos")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
         val SYNC_MUTATIONS = booleanPreferencesKey("sync_mutations")
         val LAST_SYNC_MS = longPreferencesKey("last_sync_ms")
         val ACCOUNT_LOGGED_IN = booleanPreferencesKey("account_logged_in")
@@ -107,6 +119,7 @@ class AppPreferences(private val context: Context) {
             creatorPostPages = (prefs[Keys.CREATOR_POST_PAGES] ?: 2).coerceIn(1, 20),
             readerMode = ReaderMode.fromValue(prefs[Keys.READER_MODE]),
             autoPlayVideos = prefs[Keys.AUTO_PLAY_VIDEOS] ?: true,
+            themeMode = ThemeMode.fromValue(prefs[Keys.THEME_MODE]),
             syncMutationsToAccount = prefs[Keys.SYNC_MUTATIONS] ?: true,
             lastSyncEpochMs = prefs[Keys.LAST_SYNC_MS] ?: 0L,
             accountLoggedIn = prefs[Keys.ACCOUNT_LOGGED_IN] ?: false,
@@ -172,6 +185,11 @@ class AppPreferences(private val context: Context) {
     suspend fun setAutoPlayVideos(enabled: Boolean) {
         context.dataStore.edit { it[Keys.AUTO_PLAY_VIDEOS] = enabled }
         cachedSettings = cachedSettings.copy(autoPlayVideos = enabled)
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = mode.value }
+        cachedSettings = cachedSettings.copy(themeMode = mode)
     }
 
     suspend fun setSyncMutationsToAccount(enabled: Boolean) {

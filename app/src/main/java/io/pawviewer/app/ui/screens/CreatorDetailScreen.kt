@@ -1,5 +1,6 @@
 package io.pawviewer.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,14 +74,7 @@ import io.pawviewer.app.ui.components.LoadingStateView
 import io.pawviewer.app.ui.components.PostListCard
 import io.pawviewer.app.ui.components.ServiceBadge
 import io.pawviewer.app.ui.components.formatEpochDate
-import io.pawviewer.app.ui.theme.Charcoal
-import io.pawviewer.app.ui.theme.Linen
-import io.pawviewer.app.ui.theme.LinenCard
-import io.pawviewer.app.ui.theme.LinenElevated
-import io.pawviewer.app.ui.theme.LinenStroke
-import io.pawviewer.app.ui.theme.Terracotta
-import io.pawviewer.app.ui.theme.TextMutedOnLinen
-import io.pawviewer.app.ui.theme.TextOnLinen
+import io.pawviewer.app.ui.theme.PawColors
 import io.pawviewer.app.ui.viewmodel.CreatorDetailViewModel
 import io.pawviewer.app.ui.viewmodel.CreatorPostFilter
 
@@ -120,7 +114,7 @@ fun CreatorDetailScreen(
     }
 
     Scaffold(
-        containerColor = Linen,
+        containerColor = PawColors.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -143,7 +137,7 @@ fun CreatorDetailScreen(
                             Icon(
                                 imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                 contentDescription = "Favorito",
-                                tint = if (isFavorite) Terracotta else Charcoal,
+                                tint = if (isFavorite) PawColors.accent else PawColors.textPrimary,
                             )
                         }
                         IconButton(onClick = {
@@ -154,10 +148,10 @@ fun CreatorDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Linen,
-                    titleContentColor = Charcoal,
-                    navigationIconContentColor = Charcoal,
-                    actionIconContentColor = Charcoal,
+                    containerColor = PawColors.background,
+                    titleContentColor = PawColors.textPrimary,
+                    navigationIconContentColor = PawColors.textPrimary,
+                    actionIconContentColor = PawColors.textPrimary,
                 ),
             )
         },
@@ -187,8 +181,9 @@ fun CreatorDetailScreen(
                 ) {
                     item {
                         Surface(
-                            color = LinenCard,
+                            color = PawColors.card,
                             shape = RoundedCornerShape(22.dp),
+                            border = if (PawColors.isDark) BorderStroke(1.dp, PawColors.stroke) else null,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(
@@ -203,22 +198,22 @@ fun CreatorDetailScreen(
                                         modifier = Modifier
                                             .size(74.dp)
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(LinenElevated),
+                                            .background(PawColors.elevated),
                                     )
                                     Spacer(Modifier.width(12.dp))
                                     Column(
                                         modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
-                                        Text(creator.name, style = MaterialTheme.typography.titleLarge, color = TextOnLinen)
+                                        Text(creator.name, style = MaterialTheme.typography.titleLarge, color = PawColors.textPrimary)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                             ServiceBadge(creator.serviceLabel)
                                             if (creator.favoritedCount > 0) {
-                                                Text("${creator.favoritedCount} favs", style = MaterialTheme.typography.bodySmall, color = TextMutedOnLinen)
+                                                Text("${creator.favoritedCount} favs", style = MaterialTheme.typography.bodySmall, color = PawColors.textMuted)
                                             }
                                         }
                                         if (!creator.publicId.isNullOrBlank() && !creator.publicId.equals(creator.name, true)) {
-                                            Text("@${creator.publicId}", style = MaterialTheme.typography.bodySmall, color = Terracotta)
+                                            Text("@${creator.publicId}", style = MaterialTheme.typography.bodySmall, color = PawColors.accentText)
                                         }
                                     }
                                 }
@@ -227,8 +222,8 @@ fun CreatorDetailScreen(
                                     Button(
                                         onClick = viewModel::toggleFavorite,
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (isFavorite) Terracotta else Charcoal,
-                                            contentColor = Linen,
+                                            containerColor = if (isFavorite) PawColors.accent else PawColors.pillActive,
+                                            contentColor = if (isFavorite) PawColors.onAccent else PawColors.onPillActive,
                                         ),
                                         shape = RoundedCornerShape(50),
                                         modifier = Modifier.weight(1f),
@@ -244,7 +239,10 @@ fun CreatorDetailScreen(
                                     if (detail.hasFancards) {
                                         Button(
                                             onClick = viewModel::loadFancards,
-                                            colors = ButtonDefaults.buttonColors(containerColor = LinenElevated, contentColor = Charcoal),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = PawColors.elevated,
+                                                contentColor = PawColors.textPrimary,
+                                            ),
                                             shape = RoundedCornerShape(50),
                                         ) {
                                             Icon(Icons.Filled.Collections, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -255,20 +253,23 @@ fun CreatorDetailScreen(
                                 }
 
                                 if (detail.linkedAccounts.isNotEmpty()) {
+                                    val linkBg = if (PawColors.isDark) PawColors.elevated else PawColors.pillActive
+                                    val linkFg = if (PawColors.isDark) PawColors.textPrimary else PawColors.onPillActive
                                     FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
                                         detail.linkedAccounts.forEach { link ->
                                             Surface(
-                                                color = Charcoal,
+                                                color = linkBg,
                                                 shape = RoundedCornerShape(50),
+                                                border = if (PawColors.isDark) BorderStroke(1.dp, PawColors.stroke) else null,
                                                 modifier = Modifier.clickable { onOpenCreator(link.service, link.id) },
                                             ) {
                                                 Text(
                                                     "${link.name} (${link.serviceLabel})",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = Linen,
+                                                    color = linkFg,
                                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                                 )
                                             }
@@ -278,7 +279,7 @@ fun CreatorDetailScreen(
 
                                 detail.announcements.firstOrNull()?.let { ann ->
                                     Surface(
-                                        color = Linen,
+                                        color = PawColors.background,
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -288,13 +289,13 @@ fun CreatorDetailScreen(
                                             Text(
                                                 "AVISO (${formatEpochDate(ann.addedMs)})",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = Terracotta,
+                                                color = PawColors.accentText,
                                             )
                                             Spacer(Modifier.height(3.dp))
                                             Text(
                                                 text = ann.text,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = TextOnLinen,
+                                                color = PawColors.textPrimary,
                                                 maxLines = if (expandAnnouncements) Int.MAX_VALUE else 3,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
@@ -309,13 +310,13 @@ fun CreatorDetailScreen(
                                     ) {
                                         detail.tags.take(12).forEach { tag ->
                                             Surface(
-                                                color = LinenElevated,
+                                                color = PawColors.elevated,
                                                 shape = RoundedCornerShape(50),
                                             ) {
                                                 Text(
                                                     "#$tag",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = Charcoal,
+                                                    color = PawColors.textPrimary,
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                                 )
                                             }
@@ -336,15 +337,15 @@ fun CreatorDetailScreen(
                                     label = { Text(f.label) },
                                     shape = RoundedCornerShape(50),
                                     colors = FilterChipDefaults.filterChipColors(
-                                        containerColor = LinenCard,
-                                        labelColor = Charcoal,
-                                        selectedContainerColor = Charcoal,
-                                        selectedLabelColor = Linen,
+                                        containerColor = PawColors.card,
+                                        labelColor = PawColors.textPrimary,
+                                        selectedContainerColor = PawColors.pillActive,
+                                        selectedLabelColor = PawColors.onPillActive,
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
                                         enabled = true,
                                         selected = isSel,
-                                        borderColor = LinenStroke,
+                                        borderColor = PawColors.stroke,
                                         selectedBorderColor = Color.Transparent,
                                     ),
                                 )
@@ -380,14 +381,17 @@ fun CreatorDetailScreen(
                                     .padding(14.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                CircularProgressIndicator(color = Terracotta, modifier = Modifier.size(28.dp))
+                                CircularProgressIndicator(color = PawColors.accent, modifier = Modifier.size(28.dp))
                             }
                         }
                     } else if (state.hasMore) {
                         item {
                             Button(
                                 onClick = viewModel::loadMore,
-                                colors = ButtonDefaults.buttonColors(containerColor = LinenCard, contentColor = Charcoal),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = PawColors.card,
+                                    contentColor = PawColors.textPrimary,
+                                ),
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -405,19 +409,19 @@ fun CreatorDetailScreen(
             onDismissRequest = viewModel::dismissFancards,
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            Surface(color = Linen, modifier = Modifier.fillMaxSize()) {
+            Surface(color = PawColors.background, modifier = Modifier.fillMaxSize()) {
                 Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Linen)
+                            .background(PawColors.background)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("FANCARDS (${cards.size})", style = MaterialTheme.typography.titleLarge, color = Charcoal)
+                        Text("FANCARDS (${cards.size})", style = MaterialTheme.typography.titleLarge, color = PawColors.textPrimary)
                         IconButton(onClick = viewModel::dismissFancards) {
-                            Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = Charcoal)
+                            Icon(Icons.Filled.Close, contentDescription = "Cerrar", tint = PawColors.textPrimary)
                         }
                     }
                     LazyVerticalGrid(

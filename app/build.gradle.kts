@@ -6,6 +6,12 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val ciVersionCode = providers.gradleProperty("appVersionCode")
+    .orNull
+    ?.trim()
+    ?.toIntOrNull()
+    ?.takeIf { it > 0 }
+
 android {
     namespace = "io.pawviewer.app"
     compileSdk = 35
@@ -14,8 +20,8 @@ android {
         applicationId = "io.pawviewer.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = ciVersionCode ?: 1
+        versionName = ciVersionCode?.let { "1.0.$it" } ?: "1.0.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -43,6 +49,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -90,6 +97,7 @@ dependencies {
 
     // Video streaming (Media3 / ExoPlayer)
     implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
 }

@@ -126,6 +126,7 @@ import io.pawviewer.app.ui.components.EmptyStateView
 import io.pawviewer.app.ui.components.ErrorStateView
 import io.pawviewer.app.ui.components.LoadingStateView
 import io.pawviewer.app.ui.components.MediaPill
+import io.pawviewer.app.ui.components.MegaInlineSection
 import io.pawviewer.app.ui.components.ServiceBadge
 import io.pawviewer.app.ui.components.formatEpochDate
 import io.pawviewer.app.ui.theme.PawColors
@@ -343,6 +344,7 @@ fun PostDetailScreen(
                                 autoPlay = settings.autoPlayVideos || manualPlayRequested,
                                 retryNonce = retryNonce,
                                 okHttpClient = okHttpClient,
+                                baseUrl = settings.normalizedBaseUrl,
                                 onPrev = {
                                     if (videoQueue.size > 1) {
                                         val prev = if (safeIndex == 0) videoQueue.lastIndex else safeIndex - 1
@@ -381,7 +383,6 @@ fun PostDetailScreen(
                                 onOpenWeb = {
                                     onOpenWeb(activeCandidate.originalUrl, activeCandidate.title)
                                 },
-                                baseUrl = settings.normalizedBaseUrl,
                                 onCandidateFailed = { id, reason ->
                                     handleCandidateFailed(id, reason)
                                 },
@@ -637,26 +638,34 @@ fun PostDetailScreen(
                                 val isFailed = videoQueue.any {
                                     it.originalUrl.trim() == link.url.trim() && it.id in failedIds
                                 }
-                                ExternalLinkCard(
-                                    link = link,
-                                    effectiveHost = effectiveHost,
-                                    canPlayInline = canPlayInline,
-                                    isCurrent = isCurrent,
-                                    isFailed = isFailed,
-                                    onPrimaryAction = {
-                                        if (canPlayInline) {
-                                            selectQueueUrl(link.url)
-                                        } else {
-                                            onOpenWeb(link.url, link.label)
-                                        }
-                                    },
-                                    onOpenWeb = { onOpenWeb(link.url, link.label) },
-                                    onCopy = {
-                                        copyToClipboard(context, link.url)
-                                        scope.launch { snackbarHostState.showSnackbar("Enlace copiado") }
-                                    },
-                                    onOpenExternal = { openExternal(context, link.url) },
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ExternalLinkCard(
+                                        link = link,
+                                        effectiveHost = effectiveHost,
+                                        canPlayInline = canPlayInline,
+                                        isCurrent = isCurrent,
+                                        isFailed = isFailed,
+                                        onPrimaryAction = {
+                                            if (canPlayInline) {
+                                                selectQueueUrl(link.url)
+                                            } else {
+                                                onOpenWeb(link.url, link.label)
+                                            }
+                                        },
+                                        onOpenWeb = { onOpenWeb(link.url, link.label) },
+                                        onCopy = {
+                                            copyToClipboard(context, link.url)
+                                            scope.launch { snackbarHostState.showSnackbar("Enlace copiado") }
+                                        },
+                                        onOpenExternal = { openExternal(context, link.url) },
+                                    )
+                                    if (effectiveHost == LinkHostType.MEGA) {
+                                        MegaInlineSection(
+                                            url = link.url,
+                                            onOpenFullViewer = { onOpenWeb(link.url, link.label) },
+                                        )
+                                    }
+                                }
                             }
                         }
                         if (activeTab == PostSectionTab.MEDIA_LINKS && !hasVideosOrLinks) {
@@ -803,7 +812,7 @@ private fun InlineQueuePlayerCard(
     var resolvedStreamUrl by remember(candidate.id, retryNonce) {
         mutableStateOf(if (candidate.isExternal) null else candidate.originalUrl)
     }
-   var resolvedHeaders by remember(candidate.id, retryNonce) {
+    var resolvedHeaders by remember(candidate.id, retryNonce) {
         mutableStateOf(emptyMap<String, String>())
     }
     var displayTitle by remember(candidate.id, retryNonce) { mutableStateOf(candidate.title) }
@@ -876,7 +885,7 @@ private fun InlineQueuePlayerCard(
             .build()
     }
 
-val exoPlayer = remember(candidate.id, resolvedStreamUrl, resolvedHeaders, baseUrl, retryNonce) {
+    val exoPlayer = remember(candidate.id, resolvedStreamUrl, resolvedHeaders, baseUrl, retryNonce) {
         val url = resolvedStreamUrl ?: return@remember null
         val activeClient = if (candidate.isExternal) externalClient else nativeClient
         val cleanBase = baseUrl.trimEnd('/')

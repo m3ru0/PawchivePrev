@@ -107,6 +107,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -785,6 +786,7 @@ private fun InlineQueuePlayerCard(
     autoPlay: Boolean,
     retryNonce: Int,
     okHttpClient: OkHttpClient,
+    baseUrl: String,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onRetry: () -> Unit,
@@ -873,13 +875,24 @@ private fun InlineQueuePlayerCard(
             .build()
     }
 
-    val exoPlayer = remember(candidate.id, resolvedStreamUrl, resolvedHeaders, retryNonce) {
+val exoPlayer = remember(candidate.id, resolvedStreamUrl, resolvedHeaders, baseUrl, retryNonce) {
         val url = resolvedStreamUrl ?: return@remember null
         val activeClient = if (candidate.isExternal) externalClient else nativeClient
-        val userAgent = resolvedHeaders["User-Agent"]
+        val cleanBase = baseUrl.trimEnd('/')
+        val effectiveHeaders = if (candidate.isExternal) {
+            resolvedHeaders
+        } else {
+            buildMap<String, String> {
+                put("Referer", "$cleanBase/")
+                put("Origin", cleanBase)
+                put("Accept", "*/*")
+                putAll(resolvedHeaders)
+            }
+        }
+        val userAgent = effectiveHeaders["User-Agent"]
             ?: if (candidate.isExternal) MediaFireResolver.DESKTOP_USER_AGENT
             else PawchiveClient.MOBILE_USER_AGENT
-        val extraHeaders = resolvedHeaders.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+        val extraHeaders = effectiveHeaders.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
 
         val dataSourceFactory = OkHttpDataSource.Factory(activeClient)
             .setUserAgent(userAgent)
@@ -902,7 +915,16 @@ private fun InlineQueuePlayerCard(
     DisposableEffect(exoPlayer, candidate.id, retryNonce) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                reportFailureOnce("No se pudo reproducir (${error.errorCodeName})")
+                val httpCause = error.cause as? HttpDataSource.InvalidResponseCodeException
+                val detailMsg = if (httpCause != null) {
+                    val host = runCatching {
+                        Uri.parse(resolvedStreamUrl ?: candidate.originalUrl).host.orEmpty()
+                    }.getOrDefault("")
+                    "HTTP ${httpCause.responseCode}" + if (host.isNotBlank()) " en $host" else ""
+                } else {
+                    error.errorCodeName
+                }
+                reportFailureOnce("No se pudo reproducir ($detailMsg)")
             }
         }
         exoPlayer?.addListener(listener)

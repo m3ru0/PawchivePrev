@@ -381,6 +381,7 @@ fun PostDetailScreen(
                                 onOpenWeb = {
                                     onOpenWeb(activeCandidate.originalUrl, activeCandidate.title)
                                 },
+                                baseUrl = settings.normalizedBaseUrl,
                                 onCandidateFailed = { id, reason ->
                                     handleCandidateFailed(id, reason)
                                 },

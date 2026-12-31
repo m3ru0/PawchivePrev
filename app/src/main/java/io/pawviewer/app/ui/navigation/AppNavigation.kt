@@ -1,5 +1,7 @@
 package io.pawviewer.app.ui.navigation
 
+import android.content.Intent
+import android.net.Uri
 import android.util.Base64
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -39,10 +42,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.pawviewer.app.PawViewerApp
+import io.pawviewer.app.data.network.MegaCrypto
 import io.pawviewer.app.ui.screens.CreatorDetailScreen
 import io.pawviewer.app.ui.screens.ExploreScreen
 import io.pawviewer.app.ui.screens.FavoritesScreen
 import io.pawviewer.app.ui.screens.HistoryScreen
+import io.pawviewer.app.ui.screens.MegaViewerScreen
 import io.pawviewer.app.ui.screens.PostDetailScreen
 import io.pawviewer.app.ui.screens.SettingsScreen
 import io.pawviewer.app.ui.screens.VideoPlayerScreen
@@ -139,6 +144,7 @@ private fun FloatingPawBottomBar(
 
 @Composable
 fun PawViewerRoot(app: PawViewerApp) {
+    val context = LocalContext.current
     val navController = rememberNavController()
     val factory = AppViewModelFactory(app.repository)
     val exploreVm: ExploreViewModel = viewModel(factory = factory)
@@ -158,10 +164,15 @@ fun PawViewerRoot(app: PawViewerApp) {
         navController.navigate("post/${encodeArg(service)}/${encodeArg(userId)}/${encodeArg(postId)}")
     }
     val openVideo: (String, String, Boolean) -> Unit = { url, title, resolveMf ->
-        navController.navigate("video/${encodeArg(url)}/${encodeArg(title)}/$resolveMf")
+        navController.navigate("video/${encodeArg(url)}/${encodeArg(title.ifBlank { "Video" })}/$resolveMf")
     }
     val openWeb: (String, String, Boolean) -> Unit = { url, title, loginMode ->
-        navController.navigate("web/${encodeArg(url)}/${encodeArg(title)}/$loginMode")
+        val safeTitle = title.ifBlank { "Visor" }
+        if (!loginMode && MegaCrypto.parseLink(url) != null) {
+            navController.navigate("mega/${encodeArg(url)}/${encodeArg(title.ifBlank { "MEGA" })}")
+        } else {
+            navController.navigate("web/${encodeArg(url)}/${encodeArg(safeTitle)}/$loginMode")
+        }
     }
     val openLogin: () -> Unit = {
         openWeb("${settings.normalizedBaseUrl}/account/login", "Cuenta Pawchive", true)
@@ -298,6 +309,27 @@ fun PawViewerRoot(app: PawViewerApp) {
                     okHttpClient = app.client.okHttpClient,
                     onBack = { navController.popBackStack() },
                     onOpenInWebView = { u, t -> openWeb(u, t, false) },
+                )
+            }
+
+            composable(
+                route = "mega/{url}/{title}",
+                arguments = listOf(
+                    navArgument("url") { type = NavType.StringType },
+                    navArgument("title") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val url = decodeArg(entry.arguments?.getString("url").orEmpty())
+                val title = decodeArg(entry.arguments?.getString("title").orEmpty())
+                MegaViewerScreen(
+                    url = url,
+                    title = title,
+                    onBack = { navController.popBackStack() },
+                    onOpenInBrowser = { rawUrl ->
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rawUrl)))
+                        }
+                    },
                 )
             }
 

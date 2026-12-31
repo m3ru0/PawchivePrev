@@ -67,6 +67,83 @@ import io.pawviewer.app.ui.theme.PawColors
 private const val DESKTOP_WEBVIEW_UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
+private const val LOGIN_BLOCK_OPEN_JS = "try{window.open=function(){return null;};}catch(e){}"
+
+private const val LOGIN_AD_CLEANUP_JS = """
+(function() {
+  try { window.open = function() { return null; }; } catch(e) {}
+  if (window.__pawAdCleanInstalled) {
+    if (window.__pawAdCleanRun) window.__pawAdCleanRun();
+    return;
+  }
+  window.__pawAdCleanInstalled = true;
+  var baseHost = (location.hostname || '').toLowerCase().replace(/^www\./, '');
+  var safeKeywords = ['cloudflare', 'hcaptcha', 'recaptcha', 'ddos-guard', 'gstatic.com', 'googleapis.com'];
+  function isSafeHost(h) {
+    if (!h) return true;
+    h = h.toLowerCase();
+    if (baseHost && (h === baseHost || h.endsWith('.' + baseHost))) return true;
+    for (var i = 0; i < safeKeywords.length; i++) {
+      if (h.indexOf(safeKeywords[i]) !== -1) return true;
+    }
+    return false;
+  }
+  function clean() {
+    try {
+      var vw = window.innerWidth || 0;
+      var vh = window.innerHeight || 0;
+      document.querySelectorAll('a[target="_blank"]').forEach(function(a) {
+        try {
+          var u = new URL(a.href, location.href);
+          if (isSafeHost(u.hostname)) {
+            a.setAttribute('target', '_self');
+          } else {
+            var r = a.getBoundingClientRect();
+            var st = window.getComputedStyle(a);
+            if ((st.position === 'fixed' || st.position === 'absolute') &&
+                r.width >= vw * 0.35 && r.height >= vh * 0.15 &&
+                !a.querySelector('input, button, form')) {
+              a.remove();
+            }
+          }
+        } catch(e) {}
+      });
+      document.querySelectorAll('iframe[src]').forEach(function(fr) {
+        try {
+          var u = new URL(fr.src, location.href);
+          if (!isSafeHost(u.hostname)) fr.remove();
+        } catch(e) {}
+      });
+      document.querySelectorAll('div, section, aside').forEach(function(el) {
+        if (el.querySelector('input, form, iframe')) return;
+        try {
+          var st = window.getComputedStyle(el);
+          var z = parseInt(st.zIndex, 10) || 0;
+          if (st.position === 'fixed' && z >= 100) {
+            var r = el.getBoundingClientRect();
+            if (r.width >= vw * 0.5 && r.height >= vh * 0.25) {
+              var textLen = (el.innerText || '').trim().length;
+              var ext = false;
+              var links = el.querySelectorAll('a[href^="http"]');
+              for (var j = 0; j < links.length; j++) {
+                try {
+                  var lu = new URL(links[j].href, location.href);
+                  if (!isSafeHost(lu.hostname)) { ext = true; break; }
+                } catch(e) {}
+              }
+              if (textLen === 0 || ext) el.remove();
+            }
+          }
+        } catch(e) {}
+      });
+    } catch(e) {}
+  }
+  window.__pawAdCleanRun = clean;
+  clean();
+  setInterval(clean, 800);
+})();
+"""
+
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -85,7 +162,9 @@ fun WebViewScreen(
     var customVideoView by remember { mutableStateOf<View?>(null) }
     var customViewCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
 
-    val targetHost = remember(url) { runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() }
+    val baseDomain = remember(url) {
+        runCatching { Uri.parse(url).host?.lowercase()?.removePrefix("www.") }.getOrNull()
+    }
     val isMegaUrl = remember(url) {
         val low = url.lowercase()
         low.contains("mega.nz") || low.contains("mega.co.nz") || low.contains("mega.io")
@@ -261,13 +340,15 @@ fun WebViewScreen(
                             setSupportZoom(true)
                             builtInZoomControls = true
                             displayZoomControls = false
-                            setSupportMultipleWindows(true)
-                            javaScriptCanOpenWindowsAutomatically = true
+                            val allowMultiWin = !isLoginMode && isMegaUrl
+                            setSupportMultipleWindows(allowMultiWin)
+                            javaScriptCanOpenWindowsAutomatically = allowMultiWin
                             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                             userAgentString = if (isMegaUrl) DESKTOP_WEBVIEW_UA else PawchiveClient.MOBILE_USER_AGENT
                         }
 
                         setDownloadListener { downloadUrl, _, _, _, _ ->
+                            if (isLoginMode) return@setDownloadListener
                             if (downloadUrl.startsWith("blob:", ignoreCase = true) ||
                                 downloadUrl.startsWith("data:", ignoreCase = true)
                             ) {
@@ -289,11 +370,17 @@ fun WebViewScreen(
                             override fun onPageStarted(view: WebView?, pageUrl: String?, favicon: Bitmap?) {
                                 isLoading = true
                                 if (pageUrl != null) currentUrl = pageUrl
+                                if (isLoginMode) {
+                                    view?.evaluateJavascript(LOGIN_BLOCK_OPEN_JS, null)
+                                }
                             }
 
                             override fun onPageFinished(view: WebView?, pageUrl: String?) {
                                 isLoading = false
                                 if (pageUrl != null) currentUrl = pageUrl
+                                if (isLoginMode) {
+                                    view?.evaluateJavascript(LOGIN_AD_CLEANUP_JS, null)
+                                }
                                 runCatching { CookieManager.getInstance().flush() }
                             }
 
@@ -303,32 +390,42 @@ fun WebViewScreen(
                             ): Boolean {
                                 val reqUri = request?.url ?: return false
                                 val scheme = reqUri.scheme?.lowercase() ?: return true
-                                if (scheme == "blob" || scheme == "data") {
+                                if (scheme == "blob" || scheme == "data" || reqUri.toString() == "about:blank") {
                                     return false
                                 }
                                 if (scheme != "http" && scheme != "https") {
                                     return true
                                 }
                                 val reqHost = reqUri.host?.lowercase().orEmpty()
-                                val isAllowedHost = isLoginMode ||
-                                    targetHost == null ||
-                                    reqHost == targetHost ||
-                                    reqHost.endsWith(".$targetHost") ||
-                                    reqHost.contains("mediafire.com") ||
-                                    reqHost.contains("mega.nz") ||
-                                    reqHost.contains("mega.co.nz") ||
-                                    reqHost.contains("mega.io") ||
-                                    reqHost.contains("mega.app") ||
-                                    reqHost.contains("drive.google.com") ||
-                                    reqHost.contains("drive.usercontent.google.com") ||
-                                    reqHost.contains("pixeldrain.com") ||
-                                    reqHost.contains("catbox.moe") ||
-                                    reqHost.contains("gofile.io") ||
+                                val matchesTarget = baseDomain == null ||
+                                    reqHost == baseDomain ||
+                                    reqHost.endsWith(".$baseDomain")
+                                val isVerificationHost =
                                     reqHost.contains("cloudflare") ||
+                                    reqHost.contains("ddos-guard") ||
                                     reqHost.contains("hcaptcha") ||
                                     reqHost.contains("recaptcha") ||
-                                    reqHost.contains("google.com") ||
-                                    reqHost.contains("gstatic.com")
+                                    reqHost.contains("gstatic.com") ||
+                                    reqHost.contains("googleapis.com") ||
+                                    (reqHost.endsWith("google.com") && reqUri.path?.startsWith("/recaptcha") == true)
+
+                                val isAllowedHost = if (isLoginMode) {
+                                    matchesTarget || isVerificationHost
+                                } else {
+                                    matchesTarget ||
+                                        isVerificationHost ||
+                                        reqHost.contains("mediafire.com") ||
+                                        reqHost.contains("mega.nz") ||
+                                        reqHost.contains("mega.co.nz") ||
+                                        reqHost.contains("mega.io") ||
+                                        reqHost.contains("mega.app") ||
+                                        reqHost.contains("drive.google.com") ||
+                                        reqHost.contains("drive.usercontent.google.com") ||
+                                        reqHost.contains("pixeldrain.com") ||
+                                        reqHost.contains("catbox.moe") ||
+                                        reqHost.contains("gofile.io") ||
+                                        reqHost.contains("google.com")
+                                }
                                 return !isAllowedHost
                             }
                         }
@@ -344,6 +441,7 @@ fun WebViewScreen(
                                 isUserGesture: Boolean,
                                 resultMsg: Message?,
                             ): Boolean {
+                                if (isLoginMode) return false
                                 val parent = view ?: return false
                                 val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
                                 val tempWebView = WebView(parent.context)
